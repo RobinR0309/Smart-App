@@ -125,9 +125,14 @@
         <ul id="immunizations-list" hidden></ul>
       </section>
 
-      <section class="card" aria-labelledby="medications-heading">
-        <h2 id="medications-heading">Medication requests</h2>
-        <p id="medications-status" class="status" role="status" aria-live="polite">Loading medication requests…</p>
+      <section class="card" aria-labelledby="medication-reconciliation-heading">
+        <h2 id="medication-reconciliation-heading">Medication reconciliation</h2>
+        <p>Compare medications reported as taken with prescription orders. Differences should be reviewed with your care team.</p>
+        <h3>Reported medication use</h3>
+        <p id="medication-statements-status" class="status" role="status" aria-live="polite">Loading reported medication use…</p>
+        <ul id="medication-statements-list" hidden></ul>
+        <h3>Prescription orders</h3>
+        <p id="medications-status" class="status" role="status" aria-live="polite">Loading prescription orders…</p>
         <ul id="medications-list" hidden></ul>
       </section>
 
@@ -159,9 +164,10 @@
       Condition: [],
       AllergyIntolerance: [],
       Immunization: [],
-      MedicationRequest: []
+      MedicationRequest: [],
+      MedicationStatement: []
     };
-    var pendingShareSections = 5;
+    var pendingShareSections = 6;
     var shareLoadFailed = false;
     pageStatus.hidden = false;
     document.getElementById("signed-out").hidden = true;
@@ -178,6 +184,7 @@
           loadResourceList(client, "AllergyIntolerance", patient.id);
           loadResourceList(client, "Immunization", patient.id);
           loadResourceList(client, "MedicationRequest", patient.id);
+          loadResourceList(client, "MedicationStatement", patient.id);
         });
       })
       .catch(function (error) {
@@ -251,7 +258,8 @@
         Condition: "conditions",
         AllergyIntolerance: "allergies",
         Immunization: "immunizations",
-        MedicationRequest: "medications"
+        MedicationRequest: "medications",
+        MedicationStatement: "medication-statements"
       }[resourceType];
     }
 
@@ -281,7 +289,8 @@
         Condition: "condition",
         AllergyIntolerance: "allergy intolerance",
         Immunization: "immunization",
-        MedicationRequest: "medication request"
+        MedicationRequest: "medication request",
+        MedicationStatement: "reported medication use"
       }[resourceType] || "matching";
     }
 
@@ -298,6 +307,10 @@
       }
       if (resourceType === "MedicationRequest") {
         return joinParts([medicationName(resource), resource.status || "Status not recorded", formatDate(resource.authoredOn)]);
+      }
+      if (resourceType === "MedicationStatement") {
+        var effective = resource.effectiveDateTime || (resource.effectivePeriod && resource.effectivePeriod.start);
+        return joinParts([medicationName(resource), resource.status || "Status not recorded", formatDate(effective || resource.dateAsserted)]);
       }
       return "Record";
     }
@@ -331,7 +344,7 @@
 
     // This reads the date field used to sort each resource type; the student should see newest records first when dates exist.
     function resourceTime(resource) {
-      var date = resource.occurrenceDateTime || resource.authoredOn || resource.onsetDateTime || resource.recordedDate || resource.recorded || "";
+      var date = resource.occurrenceDateTime || resource.authoredOn || resource.onsetDateTime || resource.recordedDate || resource.recorded || resource.effectiveDateTime || (resource.effectivePeriod && resource.effectivePeriod.start) || resource.dateAsserted || "";
       var parsed = date ? Date.parse(date) : NaN;
       return Number.isNaN(parsed) ? -Infinity : parsed;
     }
@@ -552,7 +565,8 @@
       var patientReference = addResource(data.patient);
       var problemReferences = data.Condition.map(addResource);
       var allergyReferences = data.AllergyIntolerance.map(addResource);
-      var medicationReferences = data.MedicationRequest.map(addResource);
+      var medicationResources = data.MedicationStatement.concat(data.MedicationRequest);
+      var medicationReferences = medicationResources.map(addResource);
       var immunizationReferences = data.Immunization.map(addResource);
       var vitalObservations = data.Observation.filter(function (item) {
         return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4"]);
@@ -565,7 +579,7 @@
       var sections = [
         ipsSection("Problem list", "11450-4", "Problem list - Reported", data.Condition, problemReferences, "Condition"),
         ipsSection("Allergies and intolerances", "48765-2", "Allergies and adverse reactions", data.AllergyIntolerance, allergyReferences, "AllergyIntolerance"),
-        ipsSection("Medication summary", "10160-0", "History of medication use", data.MedicationRequest, medicationReferences, "MedicationRequest"),
+        ipsSection("Medication summary", "10160-0", "History of medication use", medicationResources, medicationReferences, "MedicationStatement"),
         ipsSection("Immunizations", "11369-6", "History of immunizations", data.Immunization, immunizationReferences, "Immunization"),
         ipsSection("Vital signs", "8716-3", "Vital signs", vitalObservations, vitalReferences, "Observation"),
         ipsSection("Results", "30954-2", "Relevant diagnostic tests and laboratory data", resultObservations, resultReferences, "Observation")
