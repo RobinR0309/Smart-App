@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Patient summary | SMART Patient App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       color-scheme: light;
@@ -30,6 +31,13 @@
     tr:last-child th, tr:last-child td { border-bottom: 0; }
     ul { margin: 0; padding-left: 1.25rem; }
     li + li { margin-top: 0.55rem; }
+    button, textarea { font: inherit; }
+    button { min-height: 2.75rem; padding: 0.6rem 1rem; border: 1px solid #064f8c; border-radius: 0.4rem; background: #064f8c; color: #fff; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.65; }
+    textarea { display: block; width: 100%; min-height: 5rem; padding: 0.65rem; border: 1px solid #7a8995; border-radius: 0.35rem; overflow-wrap: anywhere; }
+    .share-output { margin-top: 1rem; }
+    .share-output label { display: block; margin: 1rem 0 0.35rem; font-weight: 650; }
+    #share-qr { display: grid; place-items: center; margin-top: 1rem; min-height: 260px; }
     a { color: #064f8c; }
     a:focus-visible { outline: 3px solid #145da0; outline-offset: 3px; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -110,6 +118,20 @@
         <ul id="medications-list" hidden></ul>
       </section>
 
+      <section class="card" aria-labelledby="share-heading">
+        <h2 id="share-heading">Share your summary</h2>
+        <p>This creates a one-hour SMART Health Link. The IPS is encrypted in this browser before the encrypted file is uploaded to the public demo server at api.vaxx.link. Anyone holding the link can access it until it expires, so do not use this demo service for production patient data.</p>
+        <button id="create-share-link" type="button" disabled>Create encrypted health link</button>
+        <p id="share-status" class="status" role="status" aria-live="polite">Preparing your summary for sharing…</p>
+        <div id="share-output" class="share-output" hidden>
+          <label for="share-link">Shareable link</label>
+          <textarea id="share-link" rows="4" readonly></textarea>
+          <label for="manifest-url">Short manifest URL</label>
+          <textarea id="manifest-url" rows="2" readonly></textarea>
+          <div id="share-qr" role="img" aria-label="QR code for the encrypted SMART Health Link"></div>
+        </div>
+      </section>
+
       <p><a href="./" id="sign-out">Sign out</a></p>
     </div>
   </main>
@@ -118,6 +140,17 @@
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var pageStatus = document.getElementById("page-status");
+    var summaryData = {
+      patient: null,
+      serverUrl: "",
+      Observation: [],
+      Condition: [],
+      AllergyIntolerance: [],
+      Immunization: [],
+      MedicationRequest: []
+    };
+    var pendingShareSections = 5;
+    var shareLoadFailed = false;
     pageStatus.hidden = false;
     document.getElementById("signed-out").hidden = true;
 
@@ -125,6 +158,8 @@
     FHIR.oauth2.ready()
       .then(function (client) {
         return client.patient.read().then(function (patient) {
+          summaryData.patient = patient;
+          summaryData.serverUrl = client.state.serverUrl || "";
           showPatient(patient);
           loadObservations(client, patient.id);
           loadResourceList(client, "Condition", patient.id);
@@ -148,6 +183,9 @@
       location.href = "./";
     });
 
+    // This starts local IPS creation and encrypted upload only after the patient chooses to share; the student should see a short link and QR code.
+    document.getElementById("create-share-link").addEventListener("click", createHealthLink);
+
     // This reads Patient name, gender, and birthDate fields; the student should see the patient's identity at the top of the summary.
     function showPatient(patient) {
       pageStatus.hidden = true;
@@ -164,9 +202,12 @@
       var codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
       var query = "Observation?patient=" + encodeURIComponent(patientId) + "&code=" + encodeURIComponent(codes.join(","));
       client.request(query).then(function (bundle) {
-        showObservations(readEntries(bundle, "Observation"));
+        summaryData.Observation = readEntries(bundle, "Observation");
+        showObservations(summaryData.Observation);
+        markShareSectionLoaded(true);
       }).catch(function () {
         showErrorState("observations", "We couldn't load recent results. Other summary sections are still available.");
+        markShareSectionLoaded(false);
       });
     }
 
@@ -174,9 +215,12 @@
     function loadResourceList(client, resourceType, patientId) {
       var query = resourceType + "?patient=" + encodeURIComponent(patientId) + "&_count=50";
       client.request(query).then(function (bundle) {
-        showResourceList(resourceType, readEntries(bundle, resourceType));
+        summaryData[resourceType] = readEntries(bundle, resourceType);
+        showResourceList(resourceType, summaryData[resourceType]);
+        markShareSectionLoaded(true);
       }).catch(function () {
         showErrorState(sectionKey(resourceType), "We couldn't load this section. Other summary sections are still available.");
+        markShareSectionLoaded(false);
       });
     }
 
@@ -423,6 +467,216 @@
       var age = today.getFullYear() - year;
       if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) { age -= 1; }
       return age + " years";
+    }
+
+
+    // This waits for all five patient searches to finish; the student should see the share button enabled only when a complete summary is available.
+    function markShareSectionLoaded(success) {
+      if (!success) { shareLoadFailed = true; }
+      pendingShareSections -= 1;
+      if (pendingShareSections > 0) { return; }
+      var button = document.getElementById("create-share-link");
+      var status = document.getElementById("share-status");
+      button.disabled = shareLoadFailed;
+      status.textContent = shareLoadFailed
+        ? "A summary section did not load, so a complete share link cannot be created. Try signing in again."
+        : "Your summary is ready to share. Choose the button to create a link that expires in one hour.";
+    }
+
+    // This builds an IPS-style FHIR document Bundle from records loaded for this patient; the student should see the summary packaged for encrypted sharing.
+    function makeIpsBundle(data) {
+      var entries = [];
+      var serverBase = (data.serverUrl || "").replace(/\\/$/, "");
+      function addResource(resource) {
+        var fullUrl = resource.id && serverBase
+          ? serverBase + "/" + resource.resourceType + "/" + encodeURIComponent(resource.id)
+          : "urn:uuid:" + crypto.randomUUID();
+        entries.push({ fullUrl: fullUrl, resource: resource });
+        return { reference: fullUrl };
+      }
+
+      var patientReference = addResource(data.patient);
+      var problemReferences = data.Condition.map(addResource);
+      var allergyReferences = data.AllergyIntolerance.map(addResource);
+      var medicationReferences = data.MedicationRequest.map(addResource);
+      var immunizationReferences = data.Immunization.map(addResource);
+      var vitalObservations = data.Observation.filter(function (item) {
+        return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4"]);
+      });
+      var resultObservations = data.Observation.filter(function (item) {
+        return hasAnyCode(item, ["2085-9", "13457-7"]);
+      });
+      var vitalReferences = vitalObservations.map(addResource);
+      var resultReferences = resultObservations.map(addResource);
+      var sections = [
+        ipsSection("Problem list", "11450-4", "Problem list - Reported", data.Condition, problemReferences, "Condition"),
+        ipsSection("Allergies and intolerances", "48765-2", "Allergies and adverse reactions", data.AllergyIntolerance, allergyReferences, "AllergyIntolerance"),
+        ipsSection("Medication summary", "10160-0", "History of medication use", data.MedicationRequest, medicationReferences, "MedicationRequest"),
+        ipsSection("Immunizations", "11369-6", "History of immunizations", data.Immunization, immunizationReferences, "Immunization"),
+        ipsSection("Vital signs", "8716-3", "Vital signs", vitalObservations, vitalReferences, "Observation"),
+        ipsSection("Results", "30954-2", "Relevant diagnostic tests and laboratory data", resultObservations, resultReferences, "Observation")
+      ];
+      var composition = {
+        resourceType: "Composition",
+        meta: { profile: ["http://hl7.org/fhir/uv/ips/StructureDefinition/Composition-uv-ips"] },
+        identifier: { system: "urn:ietf:rfc:3986", value: "urn:uuid:" + crypto.randomUUID() },
+        status: "final",
+        type: loincConcept("60591-5", "Patient summary Document"),
+        subject: patientReference,
+        date: new Date().toISOString(),
+        author: [{ display: "SMART Patient App" }],
+        title: "International Patient Summary",
+        section: sections
+      };
+      entries.unshift({ fullUrl: "urn:uuid:" + crypto.randomUUID(), resource: composition });
+      return {
+        resourceType: "Bundle",
+        meta: { profile: ["http://hl7.org/fhir/uv/ips/StructureDefinition/Bundle-uv-ips"] },
+        identifier: { system: "urn:ietf:rfc:3986", value: "urn:uuid:" + crypto.randomUUID() },
+        type: "document",
+        timestamp: new Date().toISOString(),
+        entry: entries
+      };
+    }
+
+    // This creates a coded IPS section, its references, and readable narrative; the student should see structured entries and human-readable details.
+    function ipsSection(title, code, display, resources, references, resourceType) {
+      var items = resources.map(function (resource) {
+        var summary = resourceType === "Observation" ? observationSummary(resource) : resourceSummary(resourceType, resource);
+        return "<li>" + escapeHtml(summary) + "</li>";
+      });
+      var narrative = items.length
+        ? "<div xmlns='http://www.w3.org/1999/xhtml'><ul>" + items.join("") + "</ul></div>"
+        : "<div xmlns='http://www.w3.org/1999/xhtml'><p>No information is available in the source record.</p></div>";
+      var section = {
+        title: title,
+        code: loincConcept(code, display),
+        text: { status: "generated", div: narrative }
+      };
+      if (references.length) {
+        section.entry = references;
+      } else {
+        section.emptyReason = {
+          coding: [{
+            system: "http://terminology.hl7.org/CodeSystem/data-absent-reason",
+            code: "unknown",
+            display: "Unknown"
+          }],
+          text: "No information is available in the source record."
+        };
+      }
+      return section;
+    }
+
+    // This creates a LOINC CodeableConcept for the IPS document; the student should see standardized section labels in the shared summary.
+    function loincConcept(code, display) {
+      return { coding: [{ system: "http://loinc.org", code: code, display: display }], text: display };
+    }
+
+    // This reads an Observation code, valueQuantity or panel components, and date; the student should see readable result text in the IPS.
+    function observationSummary(observation) {
+      var label = conceptText(observation.code) || "Observation";
+      var value = formatQuantity(observation.valueQuantity);
+      if (Array.isArray(observation.component) && observation.component.length) {
+        value = observation.component.map(function (component) {
+          return (conceptText(component.code) || "Reading") + ": " + formatQuantity(component.valueQuantity);
+        }).join(", ");
+      }
+      return joinParts([label, value, formatDate(observationDate(observation))]);
+    }
+
+    // This escapes clinical text before placing it in FHIR XHTML narrative; the student should see text rather than interpreted markup.
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, function (character) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character];
+      });
+    }
+
+    // This encrypts the IPS in this browser and uploads only its encrypted file; the student should receive an expiring manifest link and QR code.
+    async function createHealthLink() {
+      var button = document.getElementById("create-share-link");
+      var status = document.getElementById("share-status");
+      var createdLink = null;
+      button.disabled = true;
+      status.textContent = "Encrypting your summary in this browser…";
+      try {
+        var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
+        var bundle = makeIpsBundle(summaryData);
+        var keyBytes = crypto.getRandomValues(new Uint8Array(32));
+        var expiration = Math.floor(Date.now() / 1000) + 60 * 60;
+        var encryptedFile = await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(bundle)))
+          .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
+          .encrypt(keyBytes);
+
+        status.textContent = "Creating your short manifest URL…";
+        var createResponse = await fetch("https://api.vaxx.link/api/shl", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ exp: expiration })
+        });
+        if (!createResponse.ok) { throw new Error("The link service could not create a manifest (" + createResponse.status + ")."); }
+        createdLink = await createResponse.json();
+
+        var manifestUrl = "https://api.vaxx.link/api/shl/" + encodeURIComponent(createdLink.id);
+        var uploadResponse = await fetch(manifestUrl + "/file", {
+          method: "POST",
+          headers: {
+            "content-type": "application/fhir+json",
+            authorization: "Bearer " + createdLink.managementToken
+          },
+          body: encryptedFile
+        });
+        if (!uploadResponse.ok) { throw new Error("The link service could not store the encrypted file (" + uploadResponse.status + ")."); }
+
+        var payload = {
+          url: manifestUrl,
+          key: base64UrlBytes(keyBytes),
+          exp: expiration,
+          label: "International Patient Summary"
+        };
+        var shl = "shlink:/" + base64UrlText(JSON.stringify(payload));
+        var shareUrl = "https://demo.vaxx.link/viewer#" + shl;
+        document.getElementById("share-link").value = shareUrl;
+        document.getElementById("manifest-url").value = manifestUrl;
+        document.getElementById("share-output").hidden = false;
+
+        var qr = document.getElementById("share-qr");
+        qr.textContent = "";
+        try {
+          new QRCode(qr, {
+            text: shareUrl,
+            width: 240,
+            height: 240,
+            correctLevel: QRCode.CorrectLevel.M
+          });
+          status.textContent = "Your encrypted summary link is ready. It expires in one hour.";
+        } catch (qrError) {
+          status.textContent = "Your encrypted link is ready, but the QR code could not be generated. Copy the shareable link instead.";
+        }
+        button.textContent = "Create another link";
+        createdLink = null;
+      } catch (error) {
+        if (createdLink && createdLink.id && createdLink.managementToken) {
+          fetch("https://api.vaxx.link/api/shl/" + encodeURIComponent(createdLink.id), {
+            method: "DELETE",
+            headers: { authorization: "Bearer " + createdLink.managementToken }
+          }).catch(function () {});
+        }
+        status.textContent = "We couldn't create the encrypted health link. " + ((error && error.message) || "Please try again.");
+        button.disabled = false;
+      }
+    }
+
+    // This encodes the random JWE key as Base64URL; the student should see a SMART Health Link payload compatible with the manifest.
+    function base64UrlBytes(bytes) {
+      var binary = "";
+      bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
+      return btoa(binary).replace(/=+$/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+    }
+
+    // This UTF-8 encodes and Base64URL encodes the SHL JSON payload; the student should see a compact QR-compatible link.
+    function base64UrlText(value) {
+      return base64UrlBytes(new TextEncoder().encode(value));
     }
 
     // This shows a plain-language sign-in error; the student should see an explanation instead of a blank page.
