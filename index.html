@@ -3,8 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Patient record | SMART Patient App</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patient summary | SMART Patient App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
     :root {
@@ -15,7 +14,7 @@
     }
     * { box-sizing: border-box; }
     body { margin: 0; line-height: 1.5; }
-    main { width: min(100% - 2rem, 48rem); margin: 0 auto; padding: 1.5rem 0 3rem; }
+    main { width: min(100% - 2rem, 52rem); margin: 0 auto; padding: 1.5rem 0 3rem; }
     h1 { margin: 0 0 1rem; font-size: clamp(1.7rem, 5vw, 2.2rem); line-height: 1.2; }
     h2 { margin: 0 0 0.85rem; font-size: 1.25rem; line-height: 1.3; }
     .card { margin-top: 1rem; padding: 1.25rem; border: 1px solid #c6d0d9; border-radius: 0.65rem; background: #fff; }
@@ -29,11 +28,14 @@
     thead th { font-size: 0.95rem; }
     tbody th { font-weight: 600; }
     tr:last-child th, tr:last-child td { border-bottom: 0; }
+    ul { margin: 0; padding-left: 1.25rem; }
+    li + li { margin-top: 0.55rem; }
     a { color: #064f8c; }
-    a:focus-visible, button:focus-visible { outline: 3px solid #145da0; outline-offset: 3px; }
+    a:focus-visible { outline: 3px solid #145da0; outline-offset: 3px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
     [hidden] { display: none !important; }
     @media (max-width: 30rem) {
-      main { width: min(100% - 1.25rem, 48rem); padding-top: 1rem; }
+      main { width: min(100% - 1.25rem, 52rem); padding-top: 1rem; }
       .card { padding: 1rem; }
       dl { grid-template-columns: 1fr; gap: 0.15rem; }
       dd { margin-bottom: 0.5rem; }
@@ -44,11 +46,11 @@
 <body>
   <main>
     <p id="page-status" class="status" role="status" aria-live="polite" hidden>Checking your sign-in…</p>
-    <h1>Patient record</h1>
+    <h1>Patient summary</h1>
 
     <section id="signed-out" class="card" aria-labelledby="welcome-heading">
       <h2 id="welcome-heading">Welcome</h2>
-      <p>Sign in as the patient to view your record from the SMART sandbox.</p>
+      <p>Sign in as the patient to view your summary from the SMART sandbox.</p>
       <ul>
         <li><a href="./launch.html">Sign in</a></li>
         <li><a href="./health.html">Health check</a></li>
@@ -59,7 +61,7 @@
 
     <div id="record" hidden>
       <section class="card" aria-labelledby="identity-heading">
-        <h2 id="identity-heading">Your information</h2>
+        <h2 id="identity-heading">Patient</h2>
         <dl>
           <dt>Name</dt><dd id="name"></dd>
           <dt>Gender</dt><dd id="gender"></dd>
@@ -70,13 +72,11 @@
 
       <section class="card" aria-labelledby="results-heading">
         <h2 id="results-heading">Recent results</h2>
-        <p id="results-status" class="status" role="status" aria-live="polite">Loading your results…</p>
-        <p id="results-error" class="status error" role="alert" hidden></p>
-        <table id="results-table" hidden>
-          <caption class="visually-hidden">Recent height, blood pressure, HDL, and LDL observations for this patient</caption>
-          <thead>
-            <tr><th scope="col">Result</th><th scope="col">Value</th><th scope="col">Date</th></tr>
-          </thead>
+        <p id="observations-status" class="status" role="status" aria-live="polite">Loading results…</p>
+        <p id="observations-error" class="status error" role="alert" hidden></p>
+        <table id="observations-table" hidden>
+          <caption class="sr-only">Height, blood pressure, HDL, and LDL observations</caption>
+          <thead><tr><th scope="col">Result</th><th scope="col">Value</th><th scope="col">Date</th></tr></thead>
           <tbody>
             <tr><th scope="row">Height</th><td id="height-value"></td><td id="height-date"></td></tr>
             <tr><th scope="row">Blood pressure</th><td id="blood-pressure-value"></td><td id="blood-pressure-date"></td></tr>
@@ -84,6 +84,30 @@
             <tr><th scope="row">LDL</th><td id="ldl-value"></td><td id="ldl-date"></td></tr>
           </tbody>
         </table>
+      </section>
+
+      <section class="card" aria-labelledby="conditions-heading">
+        <h2 id="conditions-heading">Conditions</h2>
+        <p id="conditions-status" class="status" role="status" aria-live="polite">Loading conditions…</p>
+        <ul id="conditions-list" hidden></ul>
+      </section>
+
+      <section class="card" aria-labelledby="allergies-heading">
+        <h2 id="allergies-heading">Allergy intolerances</h2>
+        <p id="allergies-status" class="status" role="status" aria-live="polite">Loading allergy intolerances…</p>
+        <ul id="allergies-list" hidden></ul>
+      </section>
+
+      <section class="card" aria-labelledby="immunizations-heading">
+        <h2 id="immunizations-heading">Immunizations</h2>
+        <p id="immunizations-status" class="status" role="status" aria-live="polite">Loading immunizations…</p>
+        <ul id="immunizations-list" hidden></ul>
+      </section>
+
+      <section class="card" aria-labelledby="medications-heading">
+        <h2 id="medications-heading">Medication requests</h2>
+        <p id="medications-status" class="status" role="status" aria-live="polite">Loading medication requests…</p>
+        <ul id="medications-list" hidden></ul>
       </section>
 
       <p><a href="./" id="sign-out">Sign out</a></p>
@@ -97,12 +121,16 @@
     pageStatus.hidden = false;
     document.getElementById("signed-out").hidden = true;
 
-    // This restores the SMART session and reads only this patient's Patient resource; the student should see the patient's identity.
+    // This restores the SMART session and reads this patient's Patient resource; the student should see identity before the health summary.
     FHIR.oauth2.ready()
       .then(function (client) {
         return client.patient.read().then(function (patient) {
           showPatient(patient);
           loadObservations(client, patient.id);
+          loadResourceList(client, "Condition", patient.id);
+          loadResourceList(client, "AllergyIntolerance", patient.id);
+          loadResourceList(client, "Immunization", patient.id);
+          loadResourceList(client, "MedicationRequest", patient.id);
         });
       })
       .catch(function (error) {
@@ -120,7 +148,7 @@
       location.href = "./";
     });
 
-    // This reads the authorized Patient's name, gender, and birthDate fields; the student should see identity before the results.
+    // This reads Patient name, gender, and birthDate fields; the student should see the patient's identity at the top of the summary.
     function showPatient(patient) {
       pageStatus.hidden = true;
       document.getElementById("signed-out").hidden = true;
@@ -131,42 +159,151 @@
       document.getElementById("age").textContent = formatAge(patient.birthDate);
     }
 
-    // This requests only Observation resources for the authorized patient and six requested LOINC codes; the student should see matching results or an empty message.
+    // This requests only this patient's Observations with the six requested LOINC codes; the student should see recent height, pressure, HDL, and LDL values.
     function loadObservations(client, patientId) {
       var codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
-      var query = "Observation?patient=" + encodeURIComponent(patientId)
-        + "&code=" + encodeURIComponent(codes.join(","));
-      client.request(query)
-        .then(function (bundle) {
-          showObservations(readObservationEntries(bundle));
-        })
-        .catch(function () {
-          document.getElementById("results-status").hidden = true;
-          var error = document.getElementById("results-error");
-          error.hidden = false;
-          error.textContent = "We couldn't load your recent results. Your patient information is still available. Please try again later.";
-        });
+      var query = "Observation?patient=" + encodeURIComponent(patientId) + "&code=" + encodeURIComponent(codes.join(","));
+      client.request(query).then(function (bundle) {
+        showObservations(readEntries(bundle, "Observation"));
+      }).catch(function () {
+        showErrorState("observations", "We couldn't load recent results. Other summary sections are still available.");
+      });
     }
 
-    // This reads Observation resources from the search bundle entries; the student should see only returned Observation records.
-    function readObservationEntries(bundle) {
+    // This requests one approved resource type for the authorized patient ID; the student should see that record list or a section-specific error.
+    function loadResourceList(client, resourceType, patientId) {
+      var query = resourceType + "?patient=" + encodeURIComponent(patientId) + "&_count=50";
+      client.request(query).then(function (bundle) {
+        showResourceList(resourceType, readEntries(bundle, resourceType));
+      }).catch(function () {
+        showErrorState(sectionKey(resourceType), "We couldn't load this section. Other summary sections are still available.");
+      });
+    }
+
+    // This reads resources of the expected type from a FHIR search bundle; the student should see only entries for the requested section.
+    function readEntries(bundle, resourceType) {
       var entries = bundle && Array.isArray(bundle.entry) ? bundle.entry : [];
       return entries.map(function (entry) { return entry && entry.resource; })
-        .filter(function (resource) { return resource && resource.resourceType === "Observation"; });
+        .filter(function (resource) { return resource && resource.resourceType === resourceType; });
     }
 
-    // This selects the latest requested codes and reads valueQuantity and date fields; the student should see one row per result type.
+    // This maps a FHIR resource type to its visible section IDs; the student should see each section update independently.
+    function sectionKey(resourceType) {
+      return {
+        Condition: "conditions",
+        AllergyIntolerance: "allergies",
+        Immunization: "immunizations",
+        MedicationRequest: "medications"
+      }[resourceType];
+    }
+
+    // This shows each patient's condition, allergy, immunization, or medication request fields; the student should see a readable list or empty message.
+    function showResourceList(resourceType, resources) {
+      var key = sectionKey(resourceType);
+      var status = document.getElementById(key + "-status");
+      var list = document.getElementById(key + "-list");
+      list.textContent = "";
+      if (!resources.length) {
+        status.textContent = "No " + emptyLabel(resourceType) + " records found for this sandbox patient.";
+        return;
+      }
+      resources.sort(function (left, right) { return resourceTime(right) - resourceTime(left); });
+      resources.forEach(function (resource) {
+        var item = document.createElement("li");
+        item.textContent = resourceSummary(resourceType, resource);
+        list.appendChild(item);
+      });
+      status.hidden = true;
+      list.hidden = false;
+    }
+
+    // This supplies the patient-facing empty message for a resource section; the student should see a clear no-records state.
+    function emptyLabel(resourceType) {
+      return {
+        Condition: "condition",
+        AllergyIntolerance: "allergy intolerance",
+        Immunization: "immunization",
+        MedicationRequest: "medication request"
+      }[resourceType] || "matching";
+    }
+
+    // This reads the clinically useful name, status, and date fields for one resource; the student should see a concise summary line.
+    function resourceSummary(resourceType, resource) {
+      if (resourceType === "Condition") {
+        return joinParts([conceptText(resource.code), conceptStatus(resource.clinicalStatus), formatDate(resource.onsetDateTime || resource.recordedDate)]);
+      }
+      if (resourceType === "AllergyIntolerance") {
+        return joinParts([conceptText(resource.code) || "Allergy not recorded", conceptStatus(resource.clinicalStatus), resource.criticality || "", formatDate(resource.onsetDateTime || resource.recordedDate)]);
+      }
+      if (resourceType === "Immunization") {
+        return joinParts([conceptText(resource.vaccineCode) || "Vaccine not recorded", resource.status || "Status not recorded", formatDate(resource.occurrenceDateTime || resource.recorded)]);
+      }
+      if (resourceType === "MedicationRequest") {
+        return joinParts([medicationName(resource), resource.status || "Status not recorded", formatDate(resource.authoredOn)]);
+      }
+      return "Record";
+    }
+
+    // This reads medicationCodeableConcept or medicationReference display; the student should see a medication name when the request contains one.
+    function medicationName(request) {
+      var concept = request && request.medicationCodeableConcept;
+      if (concept) { return conceptText(concept) || "Medication not recorded"; }
+      var reference = request && request.medicationReference;
+      return reference && reference.display || "Medication not recorded";
+    }
+
+    // This reads a CodeableConcept's text or coding display; the student should see a human-readable condition, allergy, or vaccine label.
+    function conceptText(concept) {
+      if (!concept) { return ""; }
+      if (concept.text) { return concept.text; }
+      var codings = Array.isArray(concept.coding) ? concept.coding : [];
+      var coding = codings.filter(function (item) { return item && (item.display || item.code); })[0];
+      return coding ? (coding.display || coding.code) : "";
+    }
+
+    // This reads the display value for a clinical status CodeableConcept; the student should see the status beside the record name.
+    function conceptStatus(concept) {
+      return conceptText(concept);
+    }
+
+    // This joins available record details without exposing empty fields; the student should see compact lines with readable separators.
+    function joinParts(parts) {
+      return parts.filter(function (part) { return part !== undefined && part !== null && String(part).trim(); }).join(" · ");
+    }
+
+    // This reads the date field used to sort each resource type; the student should see newest records first when dates exist.
+    function resourceTime(resource) {
+      var date = resource.occurrenceDateTime || resource.authoredOn || resource.onsetDateTime || resource.recordedDate || resource.recorded || "";
+      var parsed = date ? Date.parse(date) : NaN;
+      return Number.isNaN(parsed) ? -Infinity : parsed;
+    }
+
+    // This shows a plain-language error for one summary section; the student should see the rest of the patient summary remain available.
+    function showErrorState(key, message) {
+      var status = document.getElementById(key + "-status");
+      status.hidden = true;
+      var error = document.getElementById(key + "-error");
+      if (!error) {
+        error = document.createElement("p");
+        error.id = key + "-error";
+        error.className = "status error";
+        error.setAttribute("role", "alert");
+        status.parentNode.insertBefore(error, status.nextSibling);
+      }
+      error.textContent = message;
+    }
+
+    // This selects only requested Observation codes and their result fields; the student should see one latest value for each result row.
     function showObservations(observations) {
-      var requestedCodes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
-      var matching = observations.filter(function (item) { return hasAnyCode(item, requestedCodes); });
-      var status = document.getElementById("results-status");
+      var wanted = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
+      var matching = observations.filter(function (item) { return hasAnyCode(item, wanted); });
+      var status = document.getElementById("observations-status");
       if (!matching.length) {
         status.textContent = "This sandbox patient has no matching observations.";
         return;
       }
-
       status.hidden = true;
-      document.getElementById("results-table").hidden = false;
+      document.getElementById("observations-table").hidden = false;
       var height = newest(matching.filter(function (item) { return hasCode(item, "8302-2"); }));
       var hdl = newest(matching.filter(function (item) { return hasCode(item, "2085-9"); }));
       var ldl = newest(matching.filter(function (item) { return hasCode(item, "13457-7"); }));
@@ -183,15 +320,13 @@
       var diastolicSource = diastolicPanel || diastolicSeparate;
       var systolic = systolicPanel ? componentQuantity(systolicPanel, "8480-6") : systolicSeparate && systolicSeparate.valueQuantity;
       var diastolic = diastolicPanel ? componentQuantity(diastolicPanel, "8462-4") : diastolicSeparate && diastolicSeparate.valueQuantity;
-      var pressure = document.getElementById("blood-pressure-value");
-      pressure.textContent = systolic || diastolic
-        ? formatQuantity(systolic) + " / " + formatQuantity(diastolic)
-        : "Not recorded";
-      var pressureDate = latestDate([systolicSource, diastolicSource]);
-      document.getElementById("blood-pressure-date").textContent = formatDate(pressureDate);
+      document.getElementById("blood-pressure-value").textContent =
+        systolic || diastolic ? formatQuantity(systolic) + " / " + formatQuantity(diastolic) : "Not recorded";
+      document.getElementById("blood-pressure-date").textContent =
+        formatDate(latestDate([systolicSource, diastolicSource]));
     }
 
-    // This reads the Observation coding list for one requested code; the student should see only the intended measurement selected.
+    // This checks the Observation coding list for one requested LOINC code; the student should see only requested measurements selected.
     function hasCode(observation, code) {
       var codings = observation && observation.code && observation.code.coding;
       return Array.isArray(codings) && codings.some(function (coding) {
@@ -199,12 +334,12 @@
       });
     }
 
-    // This checks an Observation's coding list against the requested LOINC codes; the student should see unrelated observations excluded.
+    // This checks whether an Observation uses any requested LOINC code; the student should see unrelated observations omitted.
     function hasAnyCode(observation, codes) {
       return codes.some(function (code) { return hasCode(observation, code); });
     }
 
-    // This finds systolic or diastolic valueQuantity in a blood pressure panel component; the student should see the panel values when present.
+    // This reads systolic or diastolic valueQuantity from a panel component; the student should see panel readings when they exist.
     function componentQuantity(observation, code) {
       var components = observation && observation.component;
       if (!Array.isArray(components)) { return null; }
@@ -217,59 +352,55 @@
       return component && component.valueQuantity;
     }
 
-    // This picks the Observation with the newest effectiveDateTime or issued field; the student should see the most recent result.
+    // This picks the Observation with the latest effectiveDateTime or issued field; the student should see the newest result.
     function newest(items) {
       return items.filter(Boolean).sort(function (left, right) {
         return observationTime(right) - observationTime(left);
       })[0] || null;
     }
 
-    // This reads effectiveDateTime first and issued second; the student should see the result date reported by FHIR.
+    // This reads effectiveDateTime first and issued second; the student should see the date supplied for the Observation.
     function observationDate(observation) {
       if (!observation) { return ""; }
       var effective = observation.effectiveDateTime;
       return (typeof effective === "string" && effective) || observation.issued || "";
     }
 
-    // This finds the newest date among the selected blood pressure source observations; the student should see a date when either reading has one.
+    // This picks the newest date among selected blood pressure observations; the student should see a date when either reading has one.
     function latestDate(observations) {
       var dates = observations.filter(Boolean).map(observationDate).filter(Boolean);
-      dates.sort(function (left, right) { return parseDate(right) - parseDate(left); });
+      dates.sort(function (left, right) { return Date.parse(right) - Date.parse(left); });
       return dates[0] || "";
     }
 
-    // This converts an Observation date to a sortable timestamp; the student should see dated records prioritized as most recent.
+    // This sorts Observations by their date fields; the student should see dated results prioritized by recency.
     function observationTime(observation) {
-      var date = parseDate(observationDate(observation));
-      return Number.isNaN(date) ? -Infinity : date;
+      var date = observationDate(observation);
+      var parsed = date ? Date.parse(date) : NaN;
+      return Number.isNaN(parsed) ? -Infinity : parsed;
     }
 
-    // This parses a date string from an Observation; the student should see newest results regardless of the original date format.
-    function parseDate(value) {
-      return value ? Date.parse(value) : NaN;
-    }
-
-    // This reads value and unit from valueQuantity and writes the result and date cells; the student should see both together or "Not recorded".
+    // This reads valueQuantity value and unit, then fills a result row; the student should see number and unit or "Not recorded".
     function setResult(id, quantity, date) {
       document.getElementById(id + "-value").textContent = formatQuantity(quantity);
       document.getElementById(id + "-date").textContent = formatDate(date);
     }
 
-    // This reads valueQuantity.value and unit (or code fallback); the student should see the number with its unit or "Not recorded".
+    // This formats valueQuantity.value with unit (or code fallback); the student should see the measurement and its unit together.
     function formatQuantity(quantity) {
       if (!quantity || quantity.value === undefined || quantity.value === null) { return "Not recorded"; }
       var unit = quantity.unit || quantity.code || "";
       return String(quantity.value) + (unit ? " " + unit : "");
     }
 
-    // This formats the Observation date for display; the student should see "Not recorded" when FHIR has no date.
+    // This formats an available FHIR date; the student should see a readable date or "Not recorded".
     function formatDate(value) {
       if (!value) { return "Not recorded"; }
       var parsed = new Date(value);
       return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString();
     }
 
-    // This formats the optional Patient.name list and its text, given, and family fields; the student should see a safe name or fallback.
+    // This formats Patient.name as a list, checking text, given, and family defensively; the student should see a usable name or fallback.
     function formatName(patient) {
       var names = Array.isArray(patient.name) ? patient.name : [];
       var official = names.filter(function (item) { return item && item.use === "official"; })[0];
@@ -277,11 +408,10 @@
       if (!name) { return "Name not recorded"; }
       if (name.text) { return name.text; }
       var given = Array.isArray(name.given) ? name.given.join(" ") : "";
-      var family = name.family || "";
-      return (given + " " + family).trim() || "Name not recorded";
+      return (given + " " + (name.family || "")).trim() || "Name not recorded";
     }
 
-    // This calculates age from Patient.birthDate; the student should see a year count or "Not recorded".
+    // This calculates age from Patient.birthDate; the student should see the age in years or "Not recorded".
     function formatAge(birthDate) {
       if (!birthDate) { return "Not recorded"; }
       var parts = birthDate.split("-");
@@ -295,7 +425,7 @@
       return age + " years";
     }
 
-    // This displays a plain-language SMART sign-in error; the student should see an explanation instead of a blank page.
+    // This shows a plain-language sign-in error; the student should see an explanation instead of a blank page.
     function showAuthError(error) {
       var node = document.getElementById("auth-error");
       node.hidden = false;
