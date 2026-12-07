@@ -486,7 +486,7 @@
     // This builds an IPS-style FHIR document Bundle from records loaded for this patient; the student should see the summary packaged for encrypted sharing.
     function makeIpsBundle(data) {
       var entries = [];
-      var serverBase = (data.serverUrl || "").replace(/\\/$/, "");
+      var serverBase = (data.serverUrl || "").replace(/\/$/, "");
       function addResource(resource) {
         var fullUrl = resource.id && serverBase
           ? serverBase + "/" + resource.resourceType + "/" + encodeURIComponent(resource.id)
@@ -671,7 +671,7 @@
     function base64UrlBytes(bytes) {
       var binary = "";
       bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
-      return btoa(binary).replace(/=+$/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+      return btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
     }
 
     // This UTF-8 encodes and Base64URL encodes the SHL JSON payload; the student should see a compact QR-compatible link.
