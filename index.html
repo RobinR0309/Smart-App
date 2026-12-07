@@ -94,6 +94,19 @@
         </table>
       </section>
 
+      <section class="card" aria-labelledby="screening-heading">
+        <h2 id="screening-heading">Screening and assessment scores</h2>
+        <p id="screening-status" class="status" role="status" aria-live="polite">Loading screening scores…</p>
+        <table id="screening-table" hidden>
+          <caption class="sr-only">Latest PHQ-9 and GAD-7 screening scores</caption>
+          <thead><tr><th scope="col">Assessment</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">PHQ-9</th><td id="phq9-value"></td><td id="phq9-date"></td></tr>
+            <tr><th scope="row">GAD-7</th><td id="gad7-value"></td><td id="gad7-date"></td></tr>
+          </tbody>
+        </table>
+      </section>
+
       <section class="card" aria-labelledby="conditions-heading">
         <h2 id="conditions-heading">Conditions</h2>
         <p id="conditions-status" class="status" role="status" aria-live="polite">Loading conditions…</p>
@@ -198,14 +211,16 @@
 
     // This requests only this patient's Observations with the six requested LOINC codes; the student should see recent height, pressure, HDL, and LDL values.
     function loadObservations(client, patientId) {
-      var codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
+      var codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "44261-6", "70274-6"];
       var query = "Observation?patient=" + encodeURIComponent(patientId) + "&code=" + encodeURIComponent(codes.join(","));
       client.request(query).then(function (bundle) {
         summaryData.Observation = readEntries(bundle, "Observation");
         showObservations(summaryData.Observation);
+        showScreeningScores(summaryData.Observation);
         markShareSectionLoaded(true);
       }).catch(function () {
         showErrorState("observations", "We couldn't load recent results. Other summary sections are still available.");
+        document.getElementById("screening-status").textContent = "We couldn't load screening scores. Other summary sections are still available.";
         markShareSectionLoaded(false);
       });
     }
@@ -369,6 +384,46 @@
         formatDate(latestDate([systolicSource, diastolicSource]));
     }
 
+    // This requests the newest PHQ-9 and GAD-7 totals from this patient's Observations, reading score fields and effectiveDateTime or issued; the student should see each score or a no-matching-scores message.
+    function showScreeningScores(observations) {
+      var assessments = [
+        { id: "phq9", code: "44261-6" },
+        { id: "gad7", code: "70274-6" }
+      ];
+      var found = false;
+      assessments.forEach(function (assessment) {
+        var observation = newest(observations.filter(function (item) {
+          return hasCode(item, assessment.code);
+        }));
+        var valueNode = document.getElementById(assessment.id + "-value");
+        var dateNode = document.getElementById(assessment.id + "-date");
+        if (!observation) {
+          valueNode.textContent = "Not recorded";
+          dateNode.textContent = "Not recorded";
+          return;
+        }
+        found = true;
+        valueNode.textContent = observationScore(observation);
+        dateNode.textContent = formatDate(observationDate(observation));
+      });
+      var status = document.getElementById("screening-status");
+      if (!found) {
+        status.textContent = "This sandbox patient has no matching screening or assessment scores.";
+        return;
+      }
+      status.hidden = true;
+      document.getElementById("screening-table").hidden = false;
+    }
+
+    // This reads the score from valueQuantity, valueInteger, valueDecimal, or valueString; the student should see the recorded total or "Not recorded".
+    function observationScore(observation) {
+      if (observation.valueQuantity) { return formatQuantity(observation.valueQuantity); }
+      if (observation.valueInteger !== undefined && observation.valueInteger !== null) { return String(observation.valueInteger); }
+      if (observation.valueDecimal !== undefined && observation.valueDecimal !== null) { return String(observation.valueDecimal); }
+      if (observation.valueString) { return observation.valueString; }
+      return "Not recorded";
+    }
+
     // This checks the Observation coding list for one requested LOINC code; the student should see only requested measurements selected.
     function hasCode(observation, code) {
       var codings = observation && observation.code && observation.code.coding;
@@ -503,7 +558,7 @@
         return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4"]);
       });
       var resultObservations = data.Observation.filter(function (item) {
-        return hasAnyCode(item, ["2085-9", "13457-7"]);
+        return hasAnyCode(item, ["2085-9", "13457-7", "44261-6", "70274-6"]);
       });
       var vitalReferences = vitalObservations.map(addResource);
       var resultReferences = resultObservations.map(addResource);
