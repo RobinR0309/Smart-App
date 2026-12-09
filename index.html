@@ -109,10 +109,12 @@
             <tr><th scope="row">GAD-7</th><td id="gad7-value"></td><td id="gad7-date"></td></tr>
           </tbody>
         </table>
-        <h3>Observation history</h3>
-        <p id="screening-observation-history-status" class="status" role="status" aria-live="polite">Loading observation history…</p>
-        <ul id="screening-observation-history-list" hidden></ul>
-        <button id="screening-observation-history-more" type="button" aria-controls="screening-observation-history-list" aria-expanded="false" data-observation-history="screening" hidden>See more observations</button>
+        <details id="screening-history-details">
+          <summary>Screening score history</summary>
+          <p id="screening-observation-history-status" class="status" role="status" aria-live="polite">Loading screening score history…</p>
+          <ul id="screening-observation-history-list" hidden></ul>
+          <button id="screening-observation-history-more" type="button" aria-controls="screening-observation-history-list" aria-expanded="false" data-observation-history="screening" hidden>See more screening scores</button>
+        </details>
       </section>
 
       <section class="card" aria-labelledby="social-history-heading">
@@ -126,12 +128,14 @@
         <h2 id="conditions-heading">Conditions</h2>
         <p id="conditions-status" class="status" role="status" aria-live="polite">Loading conditions…</p>
         <ul id="conditions-list" hidden></ul>
+        <button id="conditions-more" type="button" data-condition-group="medical" aria-controls="conditions-list" aria-expanded="false" hidden>See more conditions</button>
       </section>
 
       <section class="card" aria-labelledby="mental-health-conditions-heading">
         <h2 id="mental-health-conditions-heading">Mental health diagnoses</h2>
         <p id="mental-health-conditions-status" class="status" role="status" aria-live="polite">Loading mental health diagnoses…</p>
         <ul id="mental-health-conditions-list" hidden></ul>
+        <button id="mental-health-conditions-more" type="button" data-condition-group="mental" aria-controls="mental-health-conditions-list" aria-expanded="false" hidden>See more diagnoses</button>
       </section>
 
       <section class="card" aria-labelledby="allergies-heading">
@@ -153,9 +157,11 @@
         <h3>Reported medication use</h3>
         <p id="medication-statements-status" class="status" role="status" aria-live="polite">Loading reported medication use…</p>
         <ul id="medication-statements-list" hidden></ul>
+        <button id="medication-statements-more" type="button" data-resource-list="MedicationStatement" aria-controls="medication-statements-list" aria-expanded="false" hidden>See more medication history</button>
         <h3>Prescription orders</h3>
         <p id="medications-status" class="status" role="status" aria-live="polite">Loading prescription orders…</p>
         <ul id="medications-list" hidden></ul>
+        <button id="medications-more" type="button" data-resource-list="MedicationRequest" aria-controls="medications-list" aria-expanded="false" hidden>See more prescription orders</button>
       </section>
 
       <section class="card" aria-labelledby="share-heading">
@@ -194,7 +200,8 @@
     var socialHistoryObservationFailed = false;
     var socialHistoryConditionFailed = false;
     var socialHistoryExpanded = false;
-    var immunizationsExpanded = false;
+    var conditionGroupsExpanded = { medical: false, mental: false };
+    var resourceListsExpanded = { Immunization: false, MedicationRequest: false, MedicationStatement: false };
     var observationHistoryExpanded = { results: false, screening: false };
     var shareLoadFailed = false;
     pageStatus.hidden = false;
@@ -237,9 +244,19 @@
       socialHistoryExpanded = !socialHistoryExpanded;
       renderSocialHistory();
     });
-    document.getElementById("immunizations-more").addEventListener("click", function () {
-      immunizationsExpanded = !immunizationsExpanded;
-      showResourceList("Immunization", summaryData.Immunization);
+    document.querySelectorAll("[data-resource-list]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var resourceType = button.getAttribute("data-resource-list");
+        resourceListsExpanded[resourceType] = !resourceListsExpanded[resourceType];
+        showResourceList(resourceType, summaryData[resourceType]);
+      });
+    });
+    document.querySelectorAll("[data-condition-group]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var group = button.getAttribute("data-condition-group");
+        conditionGroupsExpanded[group] = !conditionGroupsExpanded[group];
+        showResourceList("Condition", summaryData.Condition);
+      });
     });
     document.querySelectorAll("[data-observation-history]").forEach(function (button) {
       button.addEventListener("click", function () {
@@ -385,22 +402,32 @@
           }),
           "conditions-status",
           "conditions-list",
-          "No medical condition records found for this sandbox patient."
+          "No medical condition records found for this sandbox patient.",
+          "medical",
+          "conditions-more"
         );
         showConditionGroup(
           resources.filter(function (resource) { return isPsychologicalCondition(resource); }),
           "mental-health-conditions-status",
           "mental-health-conditions-list",
-          "No mental health diagnoses found for this sandbox patient."
+          "No mental health diagnoses found for this sandbox patient.",
+          "mental",
+          "mental-health-conditions-more"
         );
         return;
       }
       if (!resources.length) {
         status.textContent = "No " + emptyLabel(resourceType) + " records found for this sandbox patient.";
+        var emptyMoreButtonId = {
+          Immunization: "immunizations-more",
+          MedicationRequest: "medications-more",
+          MedicationStatement: "medication-statements-more"
+        }[resourceType];
+        if (emptyMoreButtonId) { document.getElementById(emptyMoreButtonId).hidden = true; }
         return;
       }
       resources.sort(function (left, right) { return resourceTime(right) - resourceTime(left); });
-      var visibleResources = resourceType === "Immunization" && !immunizationsExpanded
+      var visibleResources = resourceListsExpanded[resourceType] === false
         ? resources.slice(0, 10)
         : resources;
       visibleResources.forEach(function (resource) {
@@ -410,13 +437,23 @@
       });
       status.hidden = true;
       list.hidden = false;
-      if (resourceType === "Immunization") {
-        var moreButton = document.getElementById("immunizations-more");
+      var moreButtonId = {
+        Immunization: "immunizations-more",
+        MedicationRequest: "medications-more",
+        MedicationStatement: "medication-statements-more"
+      }[resourceType];
+      if (moreButtonId) {
+        var moreButton = document.getElementById(moreButtonId);
+        var label = {
+          Immunization: "immunizations",
+          MedicationRequest: "prescription orders",
+          MedicationStatement: "medication history"
+        }[resourceType];
         moreButton.hidden = resources.length <= 10;
-        moreButton.textContent = immunizationsExpanded
-          ? "Show fewer immunizations"
-          : "See more immunizations (" + (resources.length - 10) + " more)";
-        moreButton.setAttribute("aria-expanded", String(immunizationsExpanded));
+        moreButton.textContent = resourceListsExpanded[resourceType]
+          ? "Show fewer " + label
+          : "See more " + label + " (" + (resources.length - 10) + " more)";
+        moreButton.setAttribute("aria-expanded", String(resourceListsExpanded[resourceType]));
       }
     }
 
@@ -444,22 +481,32 @@
     }
 
     // This renders a date-sorted group of Conditions; the student should see medical and mental health diagnoses in their own sections.
-    function showConditionGroup(resources, statusId, listId, emptyMessage) {
+    function showConditionGroup(resources, statusId, listId, emptyMessage, group, buttonId) {
       var status = document.getElementById(statusId);
       var list = document.getElementById(listId);
+      var button = document.getElementById(buttonId);
       list.textContent = "";
       if (!resources.length) {
         status.textContent = emptyMessage;
+        button.hidden = true;
         return;
       }
       resources.sort(function (left, right) { return resourceTime(right) - resourceTime(left); });
-      resources.forEach(function (resource) {
+      var visibleResources = conditionGroupsExpanded[group] ? resources : resources.slice(0, 10);
+      visibleResources.forEach(function (resource) {
         var item = document.createElement("li");
         item.textContent = resourceSummary("Condition", resource);
         list.appendChild(item);
       });
       status.hidden = true;
       list.hidden = false;
+      button.hidden = resources.length <= 10;
+      button.textContent = conditionGroupsExpanded[group]
+        ? (group === "mental" ? "Show fewer diagnoses" : "Show fewer conditions")
+        : (group === "mental"
+          ? "See more diagnoses (" + (resources.length - 10) + " more)"
+          : "See more conditions (" + (resources.length - 10) + " more)");
+      button.setAttribute("aria-expanded", String(conditionGroupsExpanded[group]));
     }
 
     // This sorts the matching patient Observations newest first and shows the first ten; the student can expand the card to see the remaining records.
