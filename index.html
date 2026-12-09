@@ -107,6 +107,12 @@
         </table>
       </section>
 
+      <section class="card" aria-labelledby="social-history-heading">
+        <h2 id="social-history-heading">Social history</h2>
+        <p id="social-history-status" class="status" role="status" aria-live="polite">Loading social history…</p>
+        <ul id="social-history-list" hidden></ul>
+      </section>
+
       <section class="card" aria-labelledby="conditions-heading">
         <h2 id="conditions-heading">Conditions</h2>
         <p id="conditions-status" class="status" role="status" aria-live="polite">Loading conditions…</p>
@@ -167,11 +173,16 @@
       Observation: [],
       Condition: [],
       AllergyIntolerance: [],
+      SocialHistoryObservation: [],
       Immunization: [],
       MedicationRequest: [],
       MedicationStatement: []
     };
-    var pendingShareSections = 6;
+    var pendingShareSections = 7;
+    var socialHistoryObservationLoaded = false;
+    var socialHistoryConditionLoaded = false;
+    var socialHistoryObservationFailed = false;
+    var socialHistoryConditionFailed = false;
     var shareLoadFailed = false;
     pageStatus.hidden = false;
     document.getElementById("signed-out").hidden = true;
@@ -184,6 +195,7 @@
           summaryData.serverUrl = client.state.serverUrl || "";
           showPatient(patient);
           loadObservations(client, patient.id);
+          loadSocialHistory(client, patient.id);
           loadResourceList(client, "Condition", patient.id);
           loadResourceList(client, "AllergyIntolerance", patient.id);
           loadResourceList(client, "Immunization", patient.id);
@@ -236,18 +248,42 @@
       });
     }
 
+    // This requests this patient's Observations categorized as social history; the student should see those observations or an empty/error state.
+    function loadSocialHistory(client, patientId) {
+      var query = "Observation?patient=" + encodeURIComponent(patientId) + "&category=social-history&_count=50";
+      client.request(query).then(function (bundle) {
+        summaryData.SocialHistoryObservation = readEntries(bundle, "Observation");
+        summaryData.Observation = summaryData.Observation.concat(summaryData.SocialHistoryObservation);
+        socialHistoryObservationLoaded = true;
+        renderSocialHistory();
+        markShareSectionLoaded(true);
+      }).catch(function () {
+        socialHistoryObservationFailed = true;
+        socialHistoryObservationLoaded = true;
+        renderSocialHistory();
+        markShareSectionLoaded(false);
+      });
+    }
+
     // This requests one approved resource type for the authorized patient ID; the student should see that record list or a section-specific error.
     function loadResourceList(client, resourceType, patientId) {
       var query = resourceType + "?patient=" + encodeURIComponent(patientId) + "&_count=50";
       client.request(query).then(function (bundle) {
         summaryData[resourceType] = readEntries(bundle, resourceType);
         showResourceList(resourceType, summaryData[resourceType]);
+        if (resourceType === "Condition") {
+          socialHistoryConditionLoaded = true;
+          renderSocialHistory();
+        }
         markShareSectionLoaded(true);
       }).catch(function () {
         var message = "We couldn't load this section. Other summary sections are still available.";
         showErrorState(sectionKey(resourceType), message);
         if (resourceType === "Condition") {
           showErrorState("mental-health-conditions", message);
+          socialHistoryConditionFailed = true;
+          socialHistoryConditionLoaded = true;
+          renderSocialHistory();
         }
         markShareSectionLoaded(false);
       });
@@ -348,6 +384,53 @@
       });
       status.hidden = true;
       list.hidden = false;
+    }
+
+    // This combines social-history Observations with employment records the sandbox misfiled as Conditions; the student should see social information outside the medical Conditions list.
+    function renderSocialHistory() {
+      var status = document.getElementById("social-history-status");
+      var list = document.getElementById("social-history-list");
+      var observations = summaryData.SocialHistoryObservation || [];
+      var employmentRecords = (summaryData.Condition || []).filter(isSocialHistoryCondition);
+      if (!socialHistoryObservationLoaded && !socialHistoryConditionLoaded) { return; }
+      list.textContent = "";
+      observations.forEach(function (observation) {
+        var item = document.createElement("li");
+        item.textContent = socialObservationSummary(observation);
+        list.appendChild(item);
+      });
+      employmentRecords.forEach(function (condition) {
+        var item = document.createElement("li");
+        item.textContent = joinParts(["Employment status (sandbox record)", resourceSummary("Condition", condition)]);
+        list.appendChild(item);
+      });
+      if (list.children.length) {
+        list.hidden = false;
+        status.hidden = false;
+        status.textContent = socialHistoryObservationFailed || socialHistoryConditionFailed
+          ? "Some social history records may not have loaded."
+          : "";
+        return;
+      }
+      if (socialHistoryObservationFailed && socialHistoryConditionFailed) {
+        status.textContent = "We couldn't load social history. Other summary sections are still available.";
+      } else if (socialHistoryObservationFailed || socialHistoryConditionFailed) {
+        status.textContent = "We couldn't check all social history records. Other summary sections are still available.";
+      } else {
+        status.textContent = "No social history observations found for this sandbox patient.";
+      }
+    }
+
+    // This reads the Observation code, value, and date; the student should see a plain-language social history item with its recorded value.
+    function socialObservationSummary(observation) {
+      var value = "Value not recorded";
+      if (observation.valueCodeableConcept) { value = conceptText(observation.valueCodeableConcept) || value; }
+      else if (observation.valueString) { value = observation.valueString; }
+      else if (observation.valueBoolean !== undefined && observation.valueBoolean !== null) { value = observation.valueBoolean ? "Yes" : "No"; }
+      else if (observation.valueInteger !== undefined && observation.valueInteger !== null) { value = String(observation.valueInteger); }
+      else if (observation.valueDecimal !== undefined && observation.valueDecimal !== null) { value = String(observation.valueDecimal); }
+      else if (observation.valueQuantity) { value = formatQuantity(observation.valueQuantity); }
+      return joinParts([conceptText(observation.code) || "Social history", value, formatDate(observationDate(observation))]);
     }
 
     // This checks Condition code systems, codes, and diagnosis labels for mental or behavioral diagnoses; the student should see them separated from medical Conditions.
@@ -639,7 +722,10 @@
       }
 
       var patientReference = addResource(data.patient);
-      var problemReferences = data.Condition.map(addResource);
+      var problemConditions = data.Condition.filter(function (condition) {
+        return !isPsychologicalCondition(condition) && !isSocialHistoryCondition(condition);
+      });
+      var problemReferences = problemConditions.map(addResource);
       var allergyReferences = data.AllergyIntolerance.map(addResource);
       var medicationResources = data.MedicationStatement.concat(data.MedicationRequest);
       var medicationReferences = medicationResources.map(addResource);
@@ -652,13 +738,15 @@
       });
       var vitalReferences = vitalObservations.map(addResource);
       var resultReferences = resultObservations.map(addResource);
+      var socialHistoryReferences = data.SocialHistoryObservation.map(addResource);
       var sections = [
-        ipsSection("Problem list", "11450-4", "Problem list - Reported", data.Condition, problemReferences, "Condition"),
+        ipsSection("Problem list", "11450-4", "Problem list - Reported", problemConditions, problemReferences, "Condition"),
         ipsSection("Allergies and intolerances", "48765-2", "Allergies and adverse reactions", data.AllergyIntolerance, allergyReferences, "AllergyIntolerance"),
         ipsSection("Medication summary", "10160-0", "History of medication use", medicationResources, medicationReferences, "MedicationStatement"),
         ipsSection("Immunizations", "11369-6", "History of immunizations", data.Immunization, immunizationReferences, "Immunization"),
         ipsSection("Vital signs", "8716-3", "Vital signs", vitalObservations, vitalReferences, "Observation"),
-        ipsSection("Results", "30954-2", "Relevant diagnostic tests and laboratory data", resultObservations, resultReferences, "Observation")
+        ipsSection("Results", "30954-2", "Relevant diagnostic tests and laboratory data", resultObservations, resultReferences, "Observation"),
+        ipsSection("Social history", "29762-2", "Social history", data.SocialHistoryObservation, socialHistoryReferences, "Observation")
       ];
       var composition = {
         resourceType: "Composition",
