@@ -267,6 +267,9 @@
       var status = document.getElementById(key + "-status");
       var list = document.getElementById(key + "-list");
       list.textContent = "";
+      if (resourceType === "Condition") {
+        resources = resources.filter(function (resource) { return !isPsychologicalCondition(resource); });
+      }
       if (!resources.length) {
         status.textContent = "No " + emptyLabel(resourceType) + " records found for this sandbox patient.";
         return;
@@ -284,12 +287,32 @@
     // This supplies the patient-facing empty message for a resource section; the student should see a clear no-records state.
     function emptyLabel(resourceType) {
       return {
-        Condition: "condition",
+        Condition: "medical condition",
         AllergyIntolerance: "allergy intolerance",
         Immunization: "immunization",
         MedicationRequest: "medication request",
         MedicationStatement: "reported medication use"
       }[resourceType] || "matching";
+    }
+
+    // This checks Condition code systems, codes, and diagnosis labels for mental or behavioral diagnoses; the student should see only medical Conditions in that list.
+    function isPsychologicalCondition(condition) {
+      var codings = condition && condition.code && Array.isArray(condition.code.coding)
+        ? condition.code.coding
+        : [];
+      var mentalHealthTerms = /\b(depression|depressive|anxiety|anxious|bipolar|schizophren|psychosis|psychotic|post[- ]traumatic stress|ptsd|obsessive[- ]compulsive|\bocd\b|attention deficit|\badhd\b|autis|eating disorder|personality disorder|panic disorder|phobia|mental disorder|substance use disorder|alcohol use disorder|drug use disorder)\b/i;
+
+      return codings.some(function (coding) {
+        if (!coding) { return false; }
+        var system = String(coding.system || "").toLowerCase();
+        var code = String(coding.code || "").toUpperCase();
+        var isIcd10 = system.indexOf("icd-10") !== -1 || system.indexOf("icd10") !== -1;
+        var isMentalChapter = isIcd10 && /^F[0-9]/.test(code);
+        var label = [coding.display, condition.code && condition.code.text]
+          .filter(Boolean)
+          .join(" ");
+        return isMentalChapter || mentalHealthTerms.test(label);
+      });
     }
 
     // This reads the clinically useful name, status, and date fields for one resource; the student should see a concise summary line.
