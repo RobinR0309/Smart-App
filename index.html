@@ -306,9 +306,11 @@
             return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"]);
           }), "No matching result observations found.");
         } else {
-          renderObservationHistory(key, observations.filter(function (item) {
-            return hasAnyCode(item, ["44261-6", "70274-6"]);
-          }), "No matching screening observations found.");
+          renderObservationHistory(
+            key,
+            summaryData.ScreeningObservation || [],
+            "No screening or assessment results found for this sandbox patient."
+          );
         }
       });
     });
