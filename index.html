@@ -111,6 +111,7 @@
         <h2 id="social-history-heading">Social history</h2>
         <p id="social-history-status" class="status" role="status" aria-live="polite">Loading social history…</p>
         <ul id="social-history-list" hidden></ul>
+        <button id="social-history-more" type="button" aria-controls="social-history-list" aria-expanded="false" hidden>See more observations</button>
       </section>
 
       <section class="card" aria-labelledby="conditions-heading">
@@ -183,6 +184,7 @@
     var socialHistoryConditionLoaded = false;
     var socialHistoryObservationFailed = false;
     var socialHistoryConditionFailed = false;
+    var socialHistoryExpanded = false;
     var shareLoadFailed = false;
     pageStatus.hidden = false;
     document.getElementById("signed-out").hidden = true;
@@ -220,6 +222,10 @@
 
     // This starts local IPS creation and encrypted upload only after the patient chooses to share; the student should see a short link and QR code.
     document.getElementById("create-share-link").addEventListener("click", createHealthLink);
+    document.getElementById("social-history-more").addEventListener("click", function () {
+      socialHistoryExpanded = !socialHistoryExpanded;
+      renderSocialHistory();
+    });
 
     // This reads Patient name, gender, and birthDate fields; the student should see the patient's identity at the top of the summary.
     function showPatient(patient) {
@@ -411,16 +417,26 @@
       var employmentRecords = (summaryData.Condition || []).filter(isSocialHistoryCondition);
       if (!socialHistoryObservationLoaded && !socialHistoryConditionLoaded) { return; }
       list.textContent = "";
-      observations.forEach(function (observation) {
+      var records = observations.map(function (observation) {
+        return { resource: observation, isCondition: false };
+      }).concat(employmentRecords.map(function (condition) {
+        return { resource: condition, isCondition: true };
+      }));
+      records.sort(function (left, right) {
+        return resourceTime(right.resource) - resourceTime(left.resource);
+      });
+      var visibleRecords = socialHistoryExpanded ? records : records.slice(0, 10);
+      visibleRecords.forEach(function (record) {
         var item = document.createElement("li");
-        item.textContent = socialObservationSummary(observation);
+        item.textContent = record.isCondition
+          ? joinParts(["Employment status (sandbox record)", resourceSummary("Condition", record.resource)])
+          : socialObservationSummary(record.resource);
         list.appendChild(item);
       });
-      employmentRecords.forEach(function (condition) {
-        var item = document.createElement("li");
-        item.textContent = joinParts(["Employment status (sandbox record)", resourceSummary("Condition", condition)]);
-        list.appendChild(item);
-      });
+      var moreButton = document.getElementById("social-history-more");
+      moreButton.hidden = records.length <= 10;
+      moreButton.textContent = socialHistoryExpanded ? "Show fewer observations" : "See more observations (" + (records.length - 10) + " more)";
+      moreButton.setAttribute("aria-expanded", String(socialHistoryExpanded));
       if (list.children.length) {
         list.hidden = false;
         status.hidden = false;
