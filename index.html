@@ -271,9 +271,8 @@
             return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"]);
           }), "No matching result observations found.");
         } else {
-          renderObservationHistory(key, observations.filter(function (item) {
-            return hasAnyCode(item, ["44261-6", "70274-6"]);
-          }), "No matching screening observations found.");
+          renderObservationHistory(key, observations.filter(isScreeningObservation),
+            "No screening or assessment results found for this sandbox patient.");
         }
       });
     });
@@ -291,8 +290,7 @@
 
     // This requests only this patient's Observations with the six requested LOINC codes; the student should see recent height, pressure, HDL, and LDL values.
     function loadObservations(client, patientId) {
-      var codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "44261-6", "70274-6"];
-      var query = "Observation?patient=" + encodeURIComponent(patientId) + "&code=" + encodeURIComponent(codes.join(","));
+      var query = "Observation?patient=" + encodeURIComponent(patientId) + "&_count=100";
       client.request(query, { pageLimit: 0, flat: true }).then(function (resources) {
         summaryData.Observation = mergeObservationRecords(
           summaryData.Observation,
@@ -303,9 +301,8 @@
         renderObservationHistory("results", summaryData.Observation.filter(function (item) {
           return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"]);
         }), "No matching result observations found.");
-        renderObservationHistory("screening", summaryData.Observation.filter(function (item) {
-          return hasAnyCode(item, ["44261-6", "70274-6"]);
-        }), "No matching screening observations found.");
+        renderObservationHistory("screening", summaryData.Observation.filter(isScreeningObservation),
+          "No screening or assessment results found for this sandbox patient.");
         markShareSectionLoaded(true);
       }).catch(function () {
         showErrorState("observations", "We couldn't load recent results. Other summary sections are still available.");
@@ -349,7 +346,7 @@
 
     // This requests one approved resource type for the authorized patient ID; the student should see that record list or a section-specific error.
     function loadResourceList(client, resourceType, patientId) {
-      var query = resourceType + "?patient=" + encodeURIComponent(patientId) + "&_count=50";
+      var query = resourceType + "?patient=" + encodeURIComponent(patientId) + "&_count=100";
       client.request(query, { pageLimit: 0, flat: true }).then(function (bundle) {
         summaryData[resourceType] = readEntries(bundle, resourceType);
         showResourceList(resourceType, summaryData[resourceType]);
@@ -438,8 +435,14 @@
         item.textContent = resourceSummary(resourceType, resource);
         list.appendChild(item);
       });
-      status.hidden = true;
       list.hidden = false;
+      var isMedicationList = resourceType === "MedicationRequest" || resourceType === "MedicationStatement";
+      status.hidden = !isMedicationList || resources.length <= 10;
+      if (isMedicationList && resources.length > 10) {
+        status.textContent = resourceListsExpanded[resourceType]
+          ? "Showing all " + resources.length + " medication records."
+          : "Showing 10 of " + resources.length + " medication records. Select See more to view the rest.";
+      }
       var moreButtonId = {
         Immunization: "immunizations-more",
         MedicationRequest: "medications-more",
@@ -758,12 +761,38 @@
       return "Not recorded";
     }
 
-    // This checks the Observation coding list for one requested LOINC code; the student should see only requested measurements selected.
+    // This checks an Observation's code list for the requested code; the student should see known screening scores even when the server omits or varies the coding system.
     function hasCode(observation, code) {
       var codings = observation && observation.code && observation.code.coding;
       return Array.isArray(codings) && codings.some(function (coding) {
-        return coding && coding.code === code && (!coding.system || coding.system === "http://loinc.org");
+        return coding && coding.code === code;
       });
+    }
+
+    // This identifies screening and assessment records from their codes, labels, or survey category; the student should see score history without tobacco-use history.
+    function isScreeningObservation(observation) {
+      var codings = observation && observation.code && Array.isArray(observation.code.coding)
+        ? observation.code.coding
+        : [];
+      var categories = observation && Array.isArray(observation.category) ? observation.category : [];
+      var labels = [observation && observation.code && observation.code.text]
+        .concat(codings.map(function (coding) { return coding && coding.display; }))
+        .concat(categories.map(function (category) {
+          var categoryCodings = category && Array.isArray(category.coding) ? category.coding : [];
+          return [category && category.text].concat(categoryCodings.map(function (coding) {
+            return coding && (coding.display || coding.code);
+          })).filter(Boolean).join(" ");
+        }))
+        .filter(Boolean).join(" ");
+      if (/\b(tobacco|smok(?:e|ing)|nicotine|cigarette|vaping?)\b/i.test(labels)) { return false; }
+      var surveyCategory = categories.some(function (category) {
+        return Array.isArray(category && category.coding) && category.coding.some(function (coding) {
+          return coding && coding.code === "survey";
+        });
+      });
+      return hasAnyCode(observation, ["44261-6", "70274-6"]) ||
+        surveyCategory ||
+        /\b(screen(?:ing)?|assessment|questionnaire|phq-?9|gad-?7|score)\b/i.test(labels);
     }
 
     // This checks whether an Observation uses any requested LOINC code; the student should see unrelated observations omitted.
