@@ -222,6 +222,7 @@
       patient: null,
       serverUrl: "",
       Observation: [],
+      ScreeningObservation: [],
       Condition: [],
       AllergyIntolerance: [],
       SocialHistoryObservation: [],
@@ -229,7 +230,8 @@
       MedicationRequest: [],
       MedicationStatement: []
     };
-    var pendingShareSections = 7;
+    var pendingShareSections = 8;
+    var screeningObservationsLoaded = false;
     var socialHistoryObservationLoaded = false;
     var socialHistoryConditionLoaded = false;
     var socialHistoryObservationFailed = false;
@@ -250,6 +252,7 @@
           summaryData.serverUrl = client.state.serverUrl || "";
           showPatient(patient);
           loadObservations(client, patient.id);
+          loadScreeningObservations(client, patient.id);
           loadSocialHistory(client, patient.id);
           loadResourceList(client, "Condition", patient.id);
           loadResourceList(client, "AllergyIntolerance", patient.id);
@@ -321,7 +324,7 @@
       document.getElementById("age").textContent = formatAge(patient.birthDate);
     }
 
-    // This requests only this patient's Observations with the six requested LOINC codes; the student should see recent height, pressure, HDL, and LDL values.
+    // This requests this patient's height, blood pressure, lipid, PHQ-9, and GAD-7 Observations; the student should see latest core results and scores.
     function loadObservations(client, patientId) {
       var codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "44261-6", "70274-6"];
       var query = "Observation?patient=" + encodeURIComponent(patientId) + "&code=" + encodeURIComponent(codes.join(","));
@@ -335,15 +338,39 @@
         renderObservationHistory("results", summaryData.Observation.filter(function (item) {
           return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"]);
         }), "No matching result observations found.");
-        renderObservationHistory("screening", summaryData.Observation.filter(function (item) {
-          return hasAnyCode(item, ["44261-6", "70274-6"]);
-        }), "No matching screening observations found.");
         markShareSectionLoaded(true);
       }).catch(function () {
         showErrorState("observations", "We couldn't load recent results. Other summary sections are still available.");
         document.getElementById("screening-status").textContent = "We couldn't load screening scores. Other summary sections are still available.";
         document.getElementById("results-observation-history-status").textContent = "We couldn't load these observations.";
         document.getElementById("screening-observation-history-status").textContent = "We couldn't load these observations.";
+        markShareSectionLoaded(false);
+      });
+    }
+
+    // This requests every survey-category Observation for the authorized patient and reads its code, value, and date; the student should see all available screening and assessment results in the collapsed history.
+    function loadScreeningObservations(client, patientId) {
+      var query = "Observation?patient=" + encodeURIComponent(patientId) + "&category=survey&_count=50";
+      client.request(query, { pageLimit: 0, flat: true }).then(function (resources) {
+        summaryData.ScreeningObservation = readEntries(resources, "Observation");
+        summaryData.Observation = mergeObservationRecords(
+          summaryData.Observation,
+          summaryData.ScreeningObservation
+        );
+        screeningObservationsLoaded = true;
+        showScreeningScores(summaryData.Observation);
+        renderObservationHistory(
+          "screening",
+          summaryData.ScreeningObservation,
+          "No screening or assessment results found for this sandbox patient."
+        );
+        markShareSectionLoaded(true);
+      }).catch(function () {
+        screeningObservationsLoaded = true;
+        document.getElementById("screening-status").textContent =
+          "We couldn't load screening and assessment results. Other summary sections are still available.";
+        document.getElementById("screening-observation-history-status").textContent =
+          "We couldn't load screening and assessment history.";
         markShareSectionLoaded(false);
       });
     }
@@ -382,8 +409,8 @@
     // This requests one approved resource type for the authorized patient ID; the student should see that record list or a section-specific error.
     function loadResourceList(client, resourceType, patientId) {
       var query = resourceType + "?patient=" + encodeURIComponent(patientId) + "&_count=50";
-      client.request(query).then(function (bundle) {
-        summaryData[resourceType] = readEntries(bundle, resourceType);
+      client.request(query, { pageLimit: 0, flat: true }).then(function (resources) {
+        summaryData[resourceType] = readEntries(resources, resourceType);
         showResourceList(resourceType, summaryData[resourceType]);
         if (resourceType === "Condition") {
           socialHistoryConditionLoaded = true;
@@ -774,7 +801,11 @@
       });
       var status = document.getElementById("screening-status");
       if (!found) {
-        status.textContent = "This sandbox patient has no matching screening or assessment scores.";
+        status.textContent = screeningObservationsLoaded && summaryData.ScreeningObservation.length
+          ? "Additional screening and assessment results are listed in the history below."
+          : screeningObservationsLoaded
+            ? "This sandbox patient has no matching screening or assessment results."
+            : "Checking screening and assessment results…";
         return;
       }
       status.hidden = true;
@@ -927,9 +958,12 @@
       var vitalObservations = data.Observation.filter(function (item) {
         return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4"]);
       });
-      var resultObservations = data.Observation.filter(function (item) {
-        return hasAnyCode(item, ["2085-9", "13457-7", "44261-6", "70274-6"]);
-      });
+      var resultObservations = mergeObservationRecords(
+        data.Observation.filter(function (item) {
+          return hasAnyCode(item, ["2085-9", "13457-7", "44261-6", "70274-6"]);
+        }),
+        data.ScreeningObservation
+      );
       var vitalReferences = vitalObservations.map(addResource);
       var resultReferences = resultObservations.map(addResource);
       var socialHistoryConditions = data.Condition.filter(isSocialHistoryCondition);
