@@ -92,10 +92,12 @@
             <tr><th scope="row">LDL</th><td id="ldl-value"></td><td id="ldl-date"></td></tr>
           </tbody>
         </table>
-        <h3>Observation history</h3>
-        <p id="results-observation-history-status" class="status" role="status" aria-live="polite">Loading observation history…</p>
-        <ul id="results-observation-history-list" hidden></ul>
-        <button id="results-observation-history-more" type="button" aria-controls="results-observation-history-list" aria-expanded="false" data-observation-history="results" hidden>See more observations</button>
+        <details id="results-history-details">
+          <summary>Recent result history</summary>
+          <p id="results-observation-history-status" class="status" role="status" aria-live="polite">Loading result history…</p>
+          <ul id="results-observation-history-list" hidden></ul>
+          <button id="results-observation-history-more" type="button" aria-controls="results-observation-history-list" aria-expanded="false" data-observation-history="results" hidden>See more result observations</button>
+        </details>
       </section>
 
       <section class="card" aria-labelledby="screening-heading">
