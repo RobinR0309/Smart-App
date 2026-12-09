@@ -237,7 +237,10 @@
       var codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "44261-6", "70274-6"];
       var query = "Observation?patient=" + encodeURIComponent(patientId) + "&code=" + encodeURIComponent(codes.join(","));
       client.request(query).then(function (bundle) {
-        summaryData.Observation = readEntries(bundle, "Observation");
+        summaryData.Observation = mergeObservationRecords(
+          summaryData.Observation,
+          readEntries(bundle, "Observation")
+        );
         showObservations(summaryData.Observation);
         showScreeningScores(summaryData.Observation);
         markShareSectionLoaded(true);
@@ -248,12 +251,26 @@
       });
     }
 
+    // This combines Observation search results by resource ID; the student should see each requested observation once in the summary and shared record.
+    function mergeObservationRecords(existing, incoming) {
+      var seen = Object.create(null);
+      return (existing || []).concat(incoming || []).filter(function (resource) {
+        var key = resource && resource.id ? "id:" + resource.id : "json:" + JSON.stringify(resource);
+        if (seen[key]) { return false; }
+        seen[key] = true;
+        return true;
+      });
+    }
+
     // This requests this patient's Observations categorized as social history; the student should see those observations or an empty/error state.
     function loadSocialHistory(client, patientId) {
       var query = "Observation?patient=" + encodeURIComponent(patientId) + "&category=social-history&_count=50";
       client.request(query).then(function (bundle) {
         summaryData.SocialHistoryObservation = readEntries(bundle, "Observation");
-        summaryData.Observation = summaryData.Observation.concat(summaryData.SocialHistoryObservation);
+        summaryData.Observation = mergeObservationRecords(
+          summaryData.Observation,
+          summaryData.SocialHistoryObservation
+        );
         socialHistoryObservationLoaded = true;
         renderSocialHistory();
         markShareSectionLoaded(true);
@@ -738,7 +755,9 @@
       });
       var vitalReferences = vitalObservations.map(addResource);
       var resultReferences = resultObservations.map(addResource);
-      var socialHistoryReferences = data.SocialHistoryObservation.map(addResource);
+      var socialHistoryConditions = data.Condition.filter(isSocialHistoryCondition);
+      var socialHistoryResources = data.SocialHistoryObservation.concat(socialHistoryConditions);
+      var socialHistoryReferences = socialHistoryResources.map(addResource);
       var sections = [
         ipsSection("Problem list", "11450-4", "Problem list - Reported", problemConditions, problemReferences, "Condition"),
         ipsSection("Allergies and intolerances", "48765-2", "Allergies and adverse reactions", data.AllergyIntolerance, allergyReferences, "AllergyIntolerance"),
@@ -746,7 +765,7 @@
         ipsSection("Immunizations", "11369-6", "History of immunizations", data.Immunization, immunizationReferences, "Immunization"),
         ipsSection("Vital signs", "8716-3", "Vital signs", vitalObservations, vitalReferences, "Observation"),
         ipsSection("Results", "30954-2", "Relevant diagnostic tests and laboratory data", resultObservations, resultReferences, "Observation"),
-        ipsSection("Social history", "29762-2", "Social history", data.SocialHistoryObservation, socialHistoryReferences, "Observation")
+        ipsSection("Social history", "29762-2", "Social history", socialHistoryResources, socialHistoryReferences, "Observation")
       ];
       var composition = {
         resourceType: "Composition",
@@ -774,7 +793,8 @@
     // This creates a coded IPS section, its references, and readable narrative; the student should see structured entries and human-readable details.
     function ipsSection(title, code, display, resources, references, resourceType) {
       var items = resources.map(function (resource) {
-        var summary = resourceType === "Observation" ? observationSummary(resource) : resourceSummary(resourceType, resource);
+        var actualType = resource && resource.resourceType || resourceType;
+        var summary = actualType === "Observation" ? observationSummary(resource) : resourceSummary(actualType, resource);
         return "<li>" + escapeHtml(summary) + "</li>";
       });
       var narrative = items.length
