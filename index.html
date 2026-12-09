@@ -279,7 +279,9 @@
       list.textContent = "";
       if (resourceType === "Condition") {
         showConditionGroup(
-          resources.filter(function (resource) { return !isPsychologicalCondition(resource); }),
+          resources.filter(function (resource) {
+            return !isPsychologicalCondition(resource) && !isSocialHistoryCondition(resource);
+          }),
           "conditions-status",
           "conditions-list",
           "No medical condition records found for this sandbox patient."
@@ -315,6 +317,18 @@
         MedicationRequest: "medication request",
         MedicationStatement: "reported medication use"
       }[resourceType] || "matching";
+    }
+
+    // This checks diagnosis labels for employment or occupational history; the student should see these social-history facts kept out of medical Conditions.
+    function isSocialHistoryCondition(condition) {
+      var codings = condition && condition.code && Array.isArray(condition.code.coding)
+        ? condition.code.coding
+        : [];
+      var label = [condition && condition.code && condition.code.text]
+        .concat(codings.map(function (coding) { return coding && coding.display; }))
+        .filter(Boolean)
+        .join(" ");
+      return /\b(employment status|employment history|employment|occupation|occupational history|job status|work status)\b/i.test(label);
     }
 
     // This renders a date-sorted group of Conditions; the student should see medical and mental health diagnoses in their own sections.
