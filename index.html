@@ -92,6 +92,10 @@
             <tr><th scope="row">LDL</th><td id="ldl-value"></td><td id="ldl-date"></td></tr>
           </tbody>
         </table>
+        <h3>Observation history</h3>
+        <p id="results-observation-history-status" class="status" role="status" aria-live="polite">Loading observation history…</p>
+        <ul id="results-observation-history-list" hidden></ul>
+        <button id="results-observation-history-more" type="button" aria-controls="results-observation-history-list" aria-expanded="false" data-observation-history="results" hidden>See more observations</button>
       </section>
 
       <section class="card" aria-labelledby="screening-heading">
@@ -105,6 +109,10 @@
             <tr><th scope="row">GAD-7</th><td id="gad7-value"></td><td id="gad7-date"></td></tr>
           </tbody>
         </table>
+        <h3>Observation history</h3>
+        <p id="screening-observation-history-status" class="status" role="status" aria-live="polite">Loading observation history…</p>
+        <ul id="screening-observation-history-list" hidden></ul>
+        <button id="screening-observation-history-more" type="button" aria-controls="screening-observation-history-list" aria-expanded="false" data-observation-history="screening" hidden>See more observations</button>
       </section>
 
       <section class="card" aria-labelledby="social-history-heading">
@@ -185,6 +193,7 @@
     var socialHistoryObservationFailed = false;
     var socialHistoryConditionFailed = false;
     var socialHistoryExpanded = false;
+    var observationHistoryExpanded = { results: false, screening: false };
     var shareLoadFailed = false;
     pageStatus.hidden = false;
     document.getElementById("signed-out").hidden = true;
@@ -226,6 +235,22 @@
       socialHistoryExpanded = !socialHistoryExpanded;
       renderSocialHistory();
     });
+    document.querySelectorAll("[data-observation-history]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var key = button.getAttribute("data-observation-history");
+        observationHistoryExpanded[key] = !observationHistoryExpanded[key];
+        var observations = summaryData.Observation || [];
+        if (key === "results") {
+          renderObservationHistory(key, observations.filter(function (item) {
+            return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"]);
+          }), "No matching result observations found.");
+        } else {
+          renderObservationHistory(key, observations.filter(function (item) {
+            return hasAnyCode(item, ["44261-6", "70274-6"]);
+          }), "No matching screening observations found.");
+        }
+      });
+    });
 
     // This reads Patient name, gender, and birthDate fields; the student should see the patient's identity at the top of the summary.
     function showPatient(patient) {
@@ -242,17 +267,25 @@
     function loadObservations(client, patientId) {
       var codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "44261-6", "70274-6"];
       var query = "Observation?patient=" + encodeURIComponent(patientId) + "&code=" + encodeURIComponent(codes.join(","));
-      client.request(query).then(function (bundle) {
+      client.request(query, { pageLimit: 0, flat: true }).then(function (resources) {
         summaryData.Observation = mergeObservationRecords(
           summaryData.Observation,
-          readEntries(bundle, "Observation")
+          readEntries(resources, "Observation")
         );
         showObservations(summaryData.Observation);
         showScreeningScores(summaryData.Observation);
+        renderObservationHistory("results", summaryData.Observation.filter(function (item) {
+          return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"]);
+        }), "No matching result observations found.");
+        renderObservationHistory("screening", summaryData.Observation.filter(function (item) {
+          return hasAnyCode(item, ["44261-6", "70274-6"]);
+        }), "No matching screening observations found.");
         markShareSectionLoaded(true);
       }).catch(function () {
         showErrorState("observations", "We couldn't load recent results. Other summary sections are still available.");
         document.getElementById("screening-status").textContent = "We couldn't load screening scores. Other summary sections are still available.";
+        document.getElementById("results-observation-history-status").textContent = "We couldn't load these observations.";
+        document.getElementById("screening-observation-history-status").textContent = "We couldn't load these observations.";
         markShareSectionLoaded(false);
       });
     }
@@ -271,8 +304,8 @@
     // This requests this patient's Observations categorized as social history; the student should see those observations or an empty/error state.
     function loadSocialHistory(client, patientId) {
       var query = "Observation?patient=" + encodeURIComponent(patientId) + "&category=social-history&_count=50";
-      client.request(query).then(function (bundle) {
-        summaryData.SocialHistoryObservation = readEntries(bundle, "Observation");
+      client.request(query, { pageLimit: 0, flat: true }).then(function (resources) {
+        summaryData.SocialHistoryObservation = readEntries(resources, "Observation");
         summaryData.Observation = mergeObservationRecords(
           summaryData.Observation,
           summaryData.SocialHistoryObservation
@@ -314,6 +347,9 @@
 
     // This reads resources of the expected type from a FHIR search bundle; the student should see only entries for the requested section.
     function readEntries(bundle, resourceType) {
+      if (Array.isArray(bundle)) {
+        return bundle.filter(function (resource) { return resource && resource.resourceType === resourceType; });
+      }
       var entries = bundle && Array.isArray(bundle.entry) ? bundle.entry : [];
       return entries.map(function (entry) { return entry && entry.resource; })
         .filter(function (resource) { return resource && resource.resourceType === resourceType; });
@@ -407,6 +443,37 @@
       });
       status.hidden = true;
       list.hidden = false;
+    }
+
+    // This sorts the matching patient Observations newest first and shows the first ten; the student can expand the card to see the remaining records.
+    function renderObservationHistory(key, observations, emptyMessage) {
+      var status = document.getElementById(key + "-observation-history-status");
+      var list = document.getElementById(key + "-observation-history-list");
+      var button = document.getElementById(key + "-observation-history-more");
+      observations = observations.slice().sort(function (left, right) {
+        return observationTime(right) - observationTime(left);
+      });
+      list.textContent = "";
+      if (!observations.length) {
+        status.hidden = false;
+        status.textContent = emptyMessage;
+        list.hidden = true;
+        button.hidden = true;
+        return;
+      }
+      var visible = observationHistoryExpanded[key] ? observations : observations.slice(0, 10);
+      visible.forEach(function (observation) {
+        var item = document.createElement("li");
+        item.textContent = observationSummary(observation);
+        list.appendChild(item);
+      });
+      status.hidden = true;
+      list.hidden = false;
+      button.hidden = observations.length <= 10;
+      button.textContent = observationHistoryExpanded[key]
+        ? "Show fewer observations"
+        : "See more observations (" + (observations.length - 10) + " more)";
+      button.setAttribute("aria-expanded", String(observationHistoryExpanded[key]));
     }
 
     // This combines social-history Observations with employment records the sandbox misfiled as Conditions; the student should see social information outside the medical Conditions list.
