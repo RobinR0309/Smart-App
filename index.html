@@ -19,21 +19,6 @@
     h1 { margin: 0 0 1rem; font-size: clamp(1.7rem, 5vw, 2.2rem); line-height: 1.2; }
     h2 { margin: 0 0 0.85rem; font-size: 1.25rem; line-height: 1.3; }
     .card { margin-top: 1rem; padding: 1.25rem; border: 1px solid #c6d0d9; border-radius: 0.65rem; background: #fff; }
-    .summary-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
-    .summary-nav a { display: inline-block; padding: 0.4rem 0.7rem; border: 1px solid #c6d0d9; border-radius: 999px; background: #fff; color: #064f8c; text-decoration: none; }
-    .summary-group { scroll-margin-top: 1rem; }
-    .summary-subsection + .summary-subsection { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid #c6d0d9; }
-    .summary-subsection h3 { margin: 0 0 0.75rem; font-size: 1.05rem; line-height: 1.3; }
-    .summary-group > h2 { margin-bottom: 0.55rem; }
-    .group-label { margin: 0 0 0.25rem; color: #526372; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
-    .result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 0.85rem; margin: 0; }
-    .result-tile { min-width: 0; padding: 0.65rem 0.25rem 0.35rem; border-top: 1px solid #c6d0d9; }
-    .result-tile dt { color: #526372; font-size: 0.88rem; font-weight: 600; }
-    .result-tile dd { margin: 0; }
-    .result-value { display: block; font-size: 1.05rem; font-weight: 650; overflow-wrap: anywhere; }
-    .result-date { display: block; color: #526372; font-size: 0.85rem; }
-    .medication-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-    .medication-comparison h4 { margin: 0 0 0.5rem; font-size: 1rem; }
     dl { display: grid; grid-template-columns: minmax(7rem, 0.4fr) 1fr; gap: 0.65rem 1rem; margin: 0; }
     dt { font-weight: 650; }
     dd { margin: 0; overflow-wrap: anywhere; }
@@ -64,7 +49,6 @@
       dl { grid-template-columns: 1fr; gap: 0.15rem; }
       dd { margin-bottom: 0.5rem; }
       th, td { padding: 0.65rem 0.35rem; }
-      .medication-comparison { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -85,7 +69,6 @@
     <p id="auth-error" class="card error" role="alert" hidden></p>
 
     <div id="record" hidden>
-
       <section class="card" aria-labelledby="identity-heading">
         <h2 id="identity-heading">Patient</h2>
         <dl>
@@ -95,26 +78,21 @@
           <dt>Age</dt><dd id="age"></dd>
         </dl>
       </section>
-      <nav class="summary-nav" aria-label="Summary sections">
-        <a href="#grouped-results">Results</a>
-        <a href="#grouped-diagnoses">Diagnoses</a>
-        <a href="#grouped-medications">Medications</a>
-        <a href="#grouped-records">Other records</a>
-      </nav>
 
-      <section class="card summary-group" id="grouped-results" aria-labelledby="grouped-results-heading">
-        <p class="group-label">Measurements and screening</p>
-        <h2 id="grouped-results-heading">Results</h2>
-        <section class="summary-subsection" aria-labelledby="results-heading">
-        <h3 id="results-heading">Recent results</h3>
+      <section class="card" aria-labelledby="results-heading">
+        <h2 id="results-heading">Recent results</h2>
         <p id="observations-status" class="status" role="status" aria-live="polite">Loading results…</p>
         <p id="observations-error" class="status error" role="alert" hidden></p>
-        <dl id="observations-table" class="result-grid" aria-label="Latest measurements" hidden>
-          <div class="result-tile"><dt>Height</dt><dd><span id="height-value" class="result-value"></span><span id="height-date" class="result-date"></span></dd></div>
-          <div class="result-tile"><dt>Blood pressure</dt><dd><span id="blood-pressure-value" class="result-value"></span><span id="blood-pressure-date" class="result-date"></span></dd></div>
-          <div class="result-tile"><dt>HDL</dt><dd><span id="hdl-value" class="result-value"></span><span id="hdl-date" class="result-date"></span></dd></div>
-          <div class="result-tile"><dt>LDL</dt><dd><span id="ldl-value" class="result-value"></span><span id="ldl-date" class="result-date"></span></dd></div>
-        </dl>
+        <table id="observations-table" hidden>
+          <caption class="sr-only">Height, blood pressure, HDL, and LDL observations</caption>
+          <thead><tr><th scope="col">Result</th><th scope="col">Value</th><th scope="col">Date</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Height</th><td id="height-value"></td><td id="height-date"></td></tr>
+            <tr><th scope="row">Blood pressure</th><td id="blood-pressure-value"></td><td id="blood-pressure-date"></td></tr>
+            <tr><th scope="row">HDL</th><td id="hdl-value"></td><td id="hdl-date"></td></tr>
+            <tr><th scope="row">LDL</th><td id="ldl-value"></td><td id="ldl-date"></td></tr>
+          </tbody>
+        </table>
         <details id="results-history-details">
           <summary>Recent result history</summary>
           <p id="results-observation-history-status" class="status" role="status" aria-live="polite">Loading result history…</p>
@@ -122,13 +100,18 @@
           <button id="results-observation-history-more" class="more-button" type="button" aria-controls="results-observation-history-list" aria-expanded="false" data-observation-history="results" hidden>See more</button>
         </details>
       </section>
-        <section class="summary-subsection" aria-labelledby="screening-heading">
-        <h3 id="screening-heading">Screening and assessment scores</h3>
+
+      <section class="card" aria-labelledby="screening-heading">
+        <h2 id="screening-heading">Screening and assessment scores</h2>
         <p id="screening-status" class="status" role="status" aria-live="polite">Loading screening scores…</p>
-        <dl id="screening-table" class="result-grid" aria-label="Latest screening scores" hidden>
-          <div class="result-tile"><dt>PHQ-9</dt><dd><span id="phq9-value" class="result-value"></span><span id="phq9-date" class="result-date"></span></dd></div>
-          <div class="result-tile"><dt>GAD-7</dt><dd><span id="gad7-value" class="result-value"></span><span id="gad7-date" class="result-date"></span></dd></div>
-        </dl>
+        <table id="screening-table" hidden>
+          <caption class="sr-only">Latest PHQ-9 and GAD-7 screening scores</caption>
+          <thead><tr><th scope="col">Assessment</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">PHQ-9</th><td id="phq9-value"></td><td id="phq9-date"></td></tr>
+            <tr><th scope="row">GAD-7</th><td id="gad7-value"></td><td id="gad7-date"></td></tr>
+          </tbody>
+        </table>
         <details id="screening-history-details">
           <summary>Screening score history</summary>
           <p id="screening-observation-history-status" class="status" role="status" aria-live="polite">Loading screening score history…</p>
@@ -136,68 +119,52 @@
           <button id="screening-observation-history-more" class="more-button" type="button" aria-controls="screening-observation-history-list" aria-expanded="false" data-observation-history="screening" hidden>See more</button>
         </details>
       </section>
-      </section>
 
-      <section class="card summary-group" id="grouped-diagnoses" aria-labelledby="grouped-diagnoses-heading">
-        <p class="group-label">Medical and behavioral health</p>
-        <h2 id="grouped-diagnoses-heading">Diagnoses</h2>
-        <section class="summary-subsection" aria-labelledby="conditions-heading">
-        <h3 id="conditions-heading">Conditions</h3>
-        <p id="conditions-status" class="status" role="status" aria-live="polite">Loading conditions…</p>
-        <ul id="conditions-list" hidden></ul>
-        <button id="conditions-more" class="more-button" type="button" data-condition-group="medical" aria-controls="conditions-list" aria-expanded="false" hidden>See more</button>
-      </section>
-        <section class="summary-subsection" aria-labelledby="mental-health-conditions-heading">
-        <h3 id="mental-health-conditions-heading">Mental health diagnoses</h3>
-        <p id="mental-health-conditions-status" class="status" role="status" aria-live="polite">Loading mental health diagnoses…</p>
-        <ul id="mental-health-conditions-list" hidden></ul>
-        <button id="mental-health-conditions-more" class="more-button" type="button" data-condition-group="mental" aria-controls="mental-health-conditions-list" aria-expanded="false" hidden>See more</button>
-      </section>
-      </section>
-
-      <section class="card summary-group" id="grouped-medications" aria-labelledby="grouped-medications-heading">
-        <p class="group-label">Patient-reported and prescribed</p>
-        <h2 id="grouped-medications-heading">Medications</h2>
-        <section class="summary-subsection" aria-labelledby="medication-reconciliation-heading">
-        <h3 id="medication-reconciliation-heading">Medication reconciliation</h3>
-        <p>Compare reported medication use with prescription orders. Differences should be reviewed with your care team.</p>
-        <div class="medication-comparison">
-          <section aria-labelledby="reported-medications-heading">
-            <h4 id="reported-medications-heading">Reported medication use</h4>
-            <p id="medication-statements-status" class="status" role="status" aria-live="polite">Loading reported medication use…</p>
-            <ul id="medication-statements-list" hidden></ul>
-            <button id="medication-statements-more" class="more-button" type="button" data-resource-list="MedicationStatement" aria-controls="medication-statements-list" aria-expanded="false" hidden>See more</button>
-          </section>
-          <section aria-labelledby="prescription-orders-heading">
-            <h4 id="prescription-orders-heading">Prescription orders</h4>
-            <p id="medications-status" class="status" role="status" aria-live="polite">Loading prescription orders…</p>
-            <ul id="medications-list" hidden></ul>
-            <button id="medications-more" class="more-button" type="button" data-resource-list="MedicationRequest" aria-controls="medications-list" aria-expanded="false" hidden>See more</button>
-          </section>
-        </div>
-      </section>
-      </section>
-
-      <section class="card summary-group" id="grouped-records" aria-labelledby="grouped-records-heading">
-        <p class="group-label">Additional history</p>
-        <h2 id="grouped-records-heading">Other records</h2>
-        <section class="summary-subsection" aria-labelledby="social-history-heading">
-        <h3 id="social-history-heading">Social history</h3>
+      <section class="card" aria-labelledby="social-history-heading">
+        <h2 id="social-history-heading">Social history</h2>
         <p id="social-history-status" class="status" role="status" aria-live="polite">Loading social history…</p>
         <ul id="social-history-list" hidden></ul>
         <button id="social-history-more" class="more-button" type="button" aria-controls="social-history-list" aria-expanded="false" hidden>See more</button>
       </section>
-        <section class="summary-subsection" aria-labelledby="allergies-heading">
-        <h3 id="allergies-heading">Allergy intolerances</h3>
+
+      <section class="card" aria-labelledby="conditions-heading">
+        <h2 id="conditions-heading">Conditions</h2>
+        <p id="conditions-status" class="status" role="status" aria-live="polite">Loading conditions…</p>
+        <ul id="conditions-list" hidden></ul>
+        <button id="conditions-more" class="more-button" type="button" data-condition-group="medical" aria-controls="conditions-list" aria-expanded="false" hidden>See more</button>
+      </section>
+
+      <section class="card" aria-labelledby="mental-health-conditions-heading">
+        <h2 id="mental-health-conditions-heading">Mental health diagnoses</h2>
+        <p id="mental-health-conditions-status" class="status" role="status" aria-live="polite">Loading mental health diagnoses…</p>
+        <ul id="mental-health-conditions-list" hidden></ul>
+        <button id="mental-health-conditions-more" class="more-button" type="button" data-condition-group="mental" aria-controls="mental-health-conditions-list" aria-expanded="false" hidden>See more</button>
+      </section>
+
+      <section class="card" aria-labelledby="allergies-heading">
+        <h2 id="allergies-heading">Allergy intolerances</h2>
         <p id="allergies-status" class="status" role="status" aria-live="polite">Loading allergy intolerances…</p>
         <ul id="allergies-list" hidden></ul>
       </section>
-        <section class="summary-subsection" aria-labelledby="immunizations-heading">
-        <h3 id="immunizations-heading">Immunizations</h3>
+
+      <section class="card" aria-labelledby="immunizations-heading">
+        <h2 id="immunizations-heading">Immunizations</h2>
         <p id="immunizations-status" class="status" role="status" aria-live="polite">Loading immunizations…</p>
         <ul id="immunizations-list" hidden></ul>
         <button id="immunizations-more" class="more-button" type="button" data-resource-list="Immunization" aria-controls="immunizations-list" aria-expanded="false" hidden>See more</button>
       </section>
+
+      <section class="card" aria-labelledby="medication-reconciliation-heading">
+        <h2 id="medication-reconciliation-heading">Medication reconciliation</h2>
+        <p>Compare medications reported as taken with prescription orders. Differences should be reviewed with your care team.</p>
+        <h3>Reported medication use</h3>
+        <p id="medication-statements-status" class="status" role="status" aria-live="polite">Loading reported medication use…</p>
+        <ul id="medication-statements-list" hidden></ul>
+        <button id="medication-statements-more" class="more-button" type="button" data-resource-list="MedicationStatement" aria-controls="medication-statements-list" aria-expanded="false" hidden>See more</button>
+        <h3>Prescription orders</h3>
+        <p id="medications-status" class="status" role="status" aria-live="polite">Loading prescription orders…</p>
+        <ul id="medications-list" hidden></ul>
+        <button id="medications-more" class="more-button" type="button" data-resource-list="MedicationRequest" aria-controls="medications-list" aria-expanded="false" hidden>See more</button>
       </section>
 
       <section class="card" aria-labelledby="share-heading">
@@ -210,6 +177,7 @@
           <div id="share-qr" role="img" aria-label="QR code for the encrypted SMART Health Link"></div>
         </div>
       </section>
+
       <p><a href="./" id="sign-out">Sign out</a></p>
     </div>
   </main>
@@ -222,7 +190,6 @@
       patient: null,
       serverUrl: "",
       Observation: [],
-      ScreeningObservation: [],
       Condition: [],
       AllergyIntolerance: [],
       SocialHistoryObservation: [],
@@ -230,8 +197,7 @@
       MedicationRequest: [],
       MedicationStatement: []
     };
-    var pendingShareSections = 8;
-    var screeningObservationsLoaded = false;
+    var pendingShareSections = 7;
     var socialHistoryObservationLoaded = false;
     var socialHistoryConditionLoaded = false;
     var socialHistoryObservationFailed = false;
@@ -252,7 +218,6 @@
           summaryData.serverUrl = client.state.serverUrl || "";
           showPatient(patient);
           loadObservations(client, patient.id);
-          loadScreeningObservations(client, patient.id);
           loadSocialHistory(client, patient.id);
           loadResourceList(client, "Condition", patient.id);
           loadResourceList(client, "AllergyIntolerance", patient.id);
@@ -306,11 +271,9 @@
             return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"]);
           }), "No matching result observations found.");
         } else {
-          renderObservationHistory(
-            key,
-            summaryData.ScreeningObservation || [],
-            "No screening or assessment results found for this sandbox patient."
-          );
+          renderObservationHistory(key, observations.filter(function (item) {
+            return hasAnyCode(item, ["44261-6", "70274-6"]);
+          }), "No matching screening observations found.");
         }
       });
     });
@@ -326,7 +289,7 @@
       document.getElementById("age").textContent = formatAge(patient.birthDate);
     }
 
-    // This requests this patient's height, blood pressure, lipid, PHQ-9, and GAD-7 Observations; the student should see latest core results and scores.
+    // This requests only this patient's Observations with the six requested LOINC codes; the student should see recent height, pressure, HDL, and LDL values.
     function loadObservations(client, patientId) {
       var codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "44261-6", "70274-6"];
       var query = "Observation?patient=" + encodeURIComponent(patientId) + "&code=" + encodeURIComponent(codes.join(","));
@@ -340,39 +303,15 @@
         renderObservationHistory("results", summaryData.Observation.filter(function (item) {
           return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"]);
         }), "No matching result observations found.");
+        renderObservationHistory("screening", summaryData.Observation.filter(function (item) {
+          return hasAnyCode(item, ["44261-6", "70274-6"]);
+        }), "No matching screening observations found.");
         markShareSectionLoaded(true);
       }).catch(function () {
         showErrorState("observations", "We couldn't load recent results. Other summary sections are still available.");
         document.getElementById("screening-status").textContent = "We couldn't load screening scores. Other summary sections are still available.";
         document.getElementById("results-observation-history-status").textContent = "We couldn't load these observations.";
         document.getElementById("screening-observation-history-status").textContent = "We couldn't load these observations.";
-        markShareSectionLoaded(false);
-      });
-    }
-
-    // This requests every survey-category Observation for the authorized patient and reads its code, value, and date; the student should see all available screening and assessment results in the collapsed history.
-    function loadScreeningObservations(client, patientId) {
-      var query = "Observation?patient=" + encodeURIComponent(patientId) + "&category=survey&_count=50";
-      client.request(query, { pageLimit: 0, flat: true }).then(function (resources) {
-        summaryData.ScreeningObservation = readEntries(resources, "Observation");
-        summaryData.Observation = mergeObservationRecords(
-          summaryData.Observation,
-          summaryData.ScreeningObservation
-        );
-        screeningObservationsLoaded = true;
-        showScreeningScores(summaryData.Observation);
-        renderObservationHistory(
-          "screening",
-          summaryData.ScreeningObservation,
-          "No screening or assessment results found for this sandbox patient."
-        );
-        markShareSectionLoaded(true);
-      }).catch(function () {
-        screeningObservationsLoaded = true;
-        document.getElementById("screening-status").textContent =
-          "We couldn't load screening and assessment results. Other summary sections are still available.";
-        document.getElementById("screening-observation-history-status").textContent =
-          "We couldn't load screening and assessment history.";
         markShareSectionLoaded(false);
       });
     }
@@ -411,8 +350,8 @@
     // This requests one approved resource type for the authorized patient ID; the student should see that record list or a section-specific error.
     function loadResourceList(client, resourceType, patientId) {
       var query = resourceType + "?patient=" + encodeURIComponent(patientId) + "&_count=50";
-      client.request(query, { pageLimit: 0, flat: true }).then(function (resources) {
-        summaryData[resourceType] = readEntries(resources, resourceType);
+      client.request(query, { pageLimit: 0, flat: true }).then(function (bundle) {
+        summaryData[resourceType] = readEntries(bundle, resourceType);
         showResourceList(resourceType, summaryData[resourceType]);
         if (resourceType === "Condition") {
           socialHistoryConditionLoaded = true;
@@ -803,11 +742,7 @@
       });
       var status = document.getElementById("screening-status");
       if (!found) {
-        status.textContent = screeningObservationsLoaded && summaryData.ScreeningObservation.length
-          ? "Additional screening and assessment results are listed in the history below."
-          : screeningObservationsLoaded
-            ? "This sandbox patient has no matching screening or assessment results."
-            : "Checking screening and assessment results…";
+        status.textContent = "This sandbox patient has no matching screening or assessment scores.";
         return;
       }
       status.hidden = true;
@@ -960,12 +895,9 @@
       var vitalObservations = data.Observation.filter(function (item) {
         return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4"]);
       });
-      var resultObservations = mergeObservationRecords(
-        data.Observation.filter(function (item) {
-          return hasAnyCode(item, ["2085-9", "13457-7", "44261-6", "70274-6"]);
-        }),
-        data.ScreeningObservation
-      );
+      var resultObservations = data.Observation.filter(function (item) {
+        return hasAnyCode(item, ["2085-9", "13457-7", "44261-6", "70274-6"]);
+      });
       var vitalReferences = vitalObservations.map(addResource);
       var resultReferences = resultObservations.map(addResource);
       var socialHistoryConditions = data.Condition.filter(isSocialHistoryCondition);
