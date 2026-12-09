@@ -24,6 +24,16 @@
     .summary-group { scroll-margin-top: 1rem; }
     .summary-subsection + .summary-subsection { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid #c6d0d9; }
     .summary-subsection h3 { margin: 0 0 0.75rem; font-size: 1.05rem; line-height: 1.3; }
+    .summary-group > h2 { margin-bottom: 0.55rem; }
+    .group-label { margin: 0 0 0.25rem; color: #526372; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+    .result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 0.85rem; margin: 0; }
+    .result-tile { min-width: 0; padding: 0.65rem 0.25rem 0.35rem; border-top: 1px solid #c6d0d9; }
+    .result-tile dt { color: #526372; font-size: 0.88rem; font-weight: 600; }
+    .result-tile dd { margin: 0; }
+    .result-value { display: block; font-size: 1.05rem; font-weight: 650; overflow-wrap: anywhere; }
+    .result-date { display: block; color: #526372; font-size: 0.85rem; }
+    .medication-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .medication-comparison h4 { margin: 0 0 0.5rem; font-size: 1rem; }
     dl { display: grid; grid-template-columns: minmax(7rem, 0.4fr) 1fr; gap: 0.65rem 1rem; margin: 0; }
     dt { font-weight: 650; }
     dd { margin: 0; overflow-wrap: anywhere; }
@@ -54,6 +64,7 @@
       dl { grid-template-columns: 1fr; gap: 0.15rem; }
       dd { margin-bottom: 0.5rem; }
       th, td { padding: 0.65rem 0.35rem; }
+      .medication-comparison { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -92,21 +103,18 @@
       </nav>
 
       <section class="card summary-group" id="grouped-results" aria-labelledby="grouped-results-heading">
+        <p class="group-label">Measurements and screening</p>
         <h2 id="grouped-results-heading">Results</h2>
         <section class="summary-subsection" aria-labelledby="results-heading">
         <h3 id="results-heading">Recent results</h3>
         <p id="observations-status" class="status" role="status" aria-live="polite">Loading results…</p>
         <p id="observations-error" class="status error" role="alert" hidden></p>
-        <table id="observations-table" hidden>
-          <caption class="sr-only">Height, blood pressure, HDL, and LDL observations</caption>
-          <thead><tr><th scope="col">Result</th><th scope="col">Value</th><th scope="col">Date</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Height</th><td id="height-value"></td><td id="height-date"></td></tr>
-            <tr><th scope="row">Blood pressure</th><td id="blood-pressure-value"></td><td id="blood-pressure-date"></td></tr>
-            <tr><th scope="row">HDL</th><td id="hdl-value"></td><td id="hdl-date"></td></tr>
-            <tr><th scope="row">LDL</th><td id="ldl-value"></td><td id="ldl-date"></td></tr>
-          </tbody>
-        </table>
+        <dl id="observations-table" class="result-grid" aria-label="Latest measurements" hidden>
+          <div class="result-tile"><dt>Height</dt><dd><span id="height-value" class="result-value"></span><span id="height-date" class="result-date"></span></dd></div>
+          <div class="result-tile"><dt>Blood pressure</dt><dd><span id="blood-pressure-value" class="result-value"></span><span id="blood-pressure-date" class="result-date"></span></dd></div>
+          <div class="result-tile"><dt>HDL</dt><dd><span id="hdl-value" class="result-value"></span><span id="hdl-date" class="result-date"></span></dd></div>
+          <div class="result-tile"><dt>LDL</dt><dd><span id="ldl-value" class="result-value"></span><span id="ldl-date" class="result-date"></span></dd></div>
+        </dl>
         <details id="results-history-details">
           <summary>Recent result history</summary>
           <p id="results-observation-history-status" class="status" role="status" aria-live="polite">Loading result history…</p>
@@ -117,14 +125,10 @@
         <section class="summary-subsection" aria-labelledby="screening-heading">
         <h3 id="screening-heading">Screening and assessment scores</h3>
         <p id="screening-status" class="status" role="status" aria-live="polite">Loading screening scores…</p>
-        <table id="screening-table" hidden>
-          <caption class="sr-only">Latest PHQ-9 and GAD-7 screening scores</caption>
-          <thead><tr><th scope="col">Assessment</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">PHQ-9</th><td id="phq9-value"></td><td id="phq9-date"></td></tr>
-            <tr><th scope="row">GAD-7</th><td id="gad7-value"></td><td id="gad7-date"></td></tr>
-          </tbody>
-        </table>
+        <dl id="screening-table" class="result-grid" aria-label="Latest screening scores" hidden>
+          <div class="result-tile"><dt>PHQ-9</dt><dd><span id="phq9-value" class="result-value"></span><span id="phq9-date" class="result-date"></span></dd></div>
+          <div class="result-tile"><dt>GAD-7</dt><dd><span id="gad7-value" class="result-value"></span><span id="gad7-date" class="result-date"></span></dd></div>
+        </dl>
         <details id="screening-history-details">
           <summary>Screening score history</summary>
           <p id="screening-observation-history-status" class="status" role="status" aria-live="polite">Loading screening score history…</p>
@@ -135,6 +139,7 @@
       </section>
 
       <section class="card summary-group" id="grouped-diagnoses" aria-labelledby="grouped-diagnoses-heading">
+        <p class="group-label">Medical and behavioral health</p>
         <h2 id="grouped-diagnoses-heading">Diagnoses</h2>
         <section class="summary-subsection" aria-labelledby="conditions-heading">
         <h3 id="conditions-heading">Conditions</h3>
@@ -151,22 +156,30 @@
       </section>
 
       <section class="card summary-group" id="grouped-medications" aria-labelledby="grouped-medications-heading">
+        <p class="group-label">Patient-reported and prescribed</p>
         <h2 id="grouped-medications-heading">Medications</h2>
         <section class="summary-subsection" aria-labelledby="medication-reconciliation-heading">
         <h3 id="medication-reconciliation-heading">Medication reconciliation</h3>
-        <p>Compare medications reported as taken with prescription orders. Differences should be reviewed with your care team.</p>
-        <h3>Reported medication use</h3>
-        <p id="medication-statements-status" class="status" role="status" aria-live="polite">Loading reported medication use…</p>
-        <ul id="medication-statements-list" hidden></ul>
-        <button id="medication-statements-more" class="more-button" type="button" data-resource-list="MedicationStatement" aria-controls="medication-statements-list" aria-expanded="false" hidden>See more</button>
-        <h3>Prescription orders</h3>
-        <p id="medications-status" class="status" role="status" aria-live="polite">Loading prescription orders…</p>
-        <ul id="medications-list" hidden></ul>
-        <button id="medications-more" class="more-button" type="button" data-resource-list="MedicationRequest" aria-controls="medications-list" aria-expanded="false" hidden>See more</button>
+        <p>Compare reported medication use with prescription orders. Differences should be reviewed with your care team.</p>
+        <div class="medication-comparison">
+          <section aria-labelledby="reported-medications-heading">
+            <h4 id="reported-medications-heading">Reported medication use</h4>
+            <p id="medication-statements-status" class="status" role="status" aria-live="polite">Loading reported medication use…</p>
+            <ul id="medication-statements-list" hidden></ul>
+            <button id="medication-statements-more" class="more-button" type="button" data-resource-list="MedicationStatement" aria-controls="medication-statements-list" aria-expanded="false" hidden>See more</button>
+          </section>
+          <section aria-labelledby="prescription-orders-heading">
+            <h4 id="prescription-orders-heading">Prescription orders</h4>
+            <p id="medications-status" class="status" role="status" aria-live="polite">Loading prescription orders…</p>
+            <ul id="medications-list" hidden></ul>
+            <button id="medications-more" class="more-button" type="button" data-resource-list="MedicationRequest" aria-controls="medications-list" aria-expanded="false" hidden>See more</button>
+          </section>
+        </div>
       </section>
       </section>
 
       <section class="card summary-group" id="grouped-records" aria-labelledby="grouped-records-heading">
+        <p class="group-label">Additional history</p>
         <h2 id="grouped-records-heading">Other records</h2>
         <section class="summary-subsection" aria-labelledby="social-history-heading">
         <h3 id="social-history-heading">Social history</h3>
