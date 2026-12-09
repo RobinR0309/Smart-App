@@ -113,6 +113,12 @@
         <ul id="conditions-list" hidden></ul>
       </section>
 
+      <section class="card" aria-labelledby="mental-health-conditions-heading">
+        <h2 id="mental-health-conditions-heading">Mental health diagnoses</h2>
+        <p id="mental-health-conditions-status" class="status" role="status" aria-live="polite">Loading mental health diagnoses…</p>
+        <ul id="mental-health-conditions-list" hidden></ul>
+      </section>
+
       <section class="card" aria-labelledby="allergies-heading">
         <h2 id="allergies-heading">Allergy intolerances</h2>
         <p id="allergies-status" class="status" role="status" aria-live="polite">Loading allergy intolerances…</p>
@@ -238,7 +244,11 @@
         showResourceList(resourceType, summaryData[resourceType]);
         markShareSectionLoaded(true);
       }).catch(function () {
-        showErrorState(sectionKey(resourceType), "We couldn't load this section. Other summary sections are still available.");
+        var message = "We couldn't load this section. Other summary sections are still available.";
+        showErrorState(sectionKey(resourceType), message);
+        if (resourceType === "Condition") {
+          showErrorState("mental-health-conditions", message);
+        }
         markShareSectionLoaded(false);
       });
     }
@@ -268,7 +278,19 @@
       var list = document.getElementById(key + "-list");
       list.textContent = "";
       if (resourceType === "Condition") {
-        resources = resources.filter(function (resource) { return !isPsychologicalCondition(resource); });
+        showConditionGroup(
+          resources.filter(function (resource) { return !isPsychologicalCondition(resource); }),
+          "conditions-status",
+          "conditions-list",
+          "No medical condition records found for this sandbox patient."
+        );
+        showConditionGroup(
+          resources.filter(function (resource) { return isPsychologicalCondition(resource); }),
+          "mental-health-conditions-status",
+          "mental-health-conditions-list",
+          "No mental health diagnoses found for this sandbox patient."
+        );
+        return;
       }
       if (!resources.length) {
         status.textContent = "No " + emptyLabel(resourceType) + " records found for this sandbox patient.";
@@ -295,7 +317,26 @@
       }[resourceType] || "matching";
     }
 
-    // This checks Condition code systems, codes, and diagnosis labels for mental or behavioral diagnoses; the student should see only medical Conditions in that list.
+    // This renders a date-sorted group of Conditions; the student should see medical and mental health diagnoses in their own sections.
+    function showConditionGroup(resources, statusId, listId, emptyMessage) {
+      var status = document.getElementById(statusId);
+      var list = document.getElementById(listId);
+      list.textContent = "";
+      if (!resources.length) {
+        status.textContent = emptyMessage;
+        return;
+      }
+      resources.sort(function (left, right) { return resourceTime(right) - resourceTime(left); });
+      resources.forEach(function (resource) {
+        var item = document.createElement("li");
+        item.textContent = resourceSummary("Condition", resource);
+        list.appendChild(item);
+      });
+      status.hidden = true;
+      list.hidden = false;
+    }
+
+    // This checks Condition code systems, codes, and diagnosis labels for mental or behavioral diagnoses; the student should see them separated from medical Conditions.
     function isPsychologicalCondition(condition) {
       var codings = condition && condition.code && Array.isArray(condition.code.coding)
         ? condition.code.coding
