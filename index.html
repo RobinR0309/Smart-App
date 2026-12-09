@@ -34,6 +34,7 @@
     button, textarea { font: inherit; }
     button { min-height: 2.75rem; padding: 0.6rem 1rem; border: 1px solid #064f8c; border-radius: 0.4rem; background: #064f8c; color: #fff; cursor: pointer; }
     button:disabled { cursor: not-allowed; opacity: 0.65; }
+    .more-button { min-height: 2.1rem; margin: 0.75rem 0; padding: 0.35rem 0.75rem; font-size: 0.95rem; }
     textarea { display: block; width: 100%; min-height: 5rem; padding: 0.65rem; border: 1px solid #7a8995; border-radius: 0.35rem; overflow-wrap: anywhere; }
     .share-output { margin-top: 1rem; }
     .share-output label { display: block; margin: 1rem 0 0.35rem; font-weight: 650; }
@@ -96,7 +97,7 @@
           <summary>Recent result history</summary>
           <p id="results-observation-history-status" class="status" role="status" aria-live="polite">Loading result history…</p>
           <ul id="results-observation-history-list" hidden></ul>
-          <button id="results-observation-history-more" type="button" aria-controls="results-observation-history-list" aria-expanded="false" data-observation-history="results" hidden>See more</button>
+          <button id="results-observation-history-more" class="more-button" type="button" aria-controls="results-observation-history-list" aria-expanded="false" data-observation-history="results" hidden>See more</button>
         </details>
       </section>
 
@@ -115,7 +116,7 @@
           <summary>Screening score history</summary>
           <p id="screening-observation-history-status" class="status" role="status" aria-live="polite">Loading screening score history…</p>
           <ul id="screening-observation-history-list" hidden></ul>
-          <button id="screening-observation-history-more" type="button" aria-controls="screening-observation-history-list" aria-expanded="false" data-observation-history="screening" hidden>See more</button>
+          <button id="screening-observation-history-more" class="more-button" type="button" aria-controls="screening-observation-history-list" aria-expanded="false" data-observation-history="screening" hidden>See more</button>
         </details>
       </section>
 
@@ -123,21 +124,21 @@
         <h2 id="social-history-heading">Social history</h2>
         <p id="social-history-status" class="status" role="status" aria-live="polite">Loading social history…</p>
         <ul id="social-history-list" hidden></ul>
-        <button id="social-history-more" type="button" aria-controls="social-history-list" aria-expanded="false" hidden>See more</button>
+        <button id="social-history-more" class="more-button" type="button" aria-controls="social-history-list" aria-expanded="false" hidden>See more</button>
       </section>
 
       <section class="card" aria-labelledby="conditions-heading">
         <h2 id="conditions-heading">Conditions</h2>
         <p id="conditions-status" class="status" role="status" aria-live="polite">Loading conditions…</p>
         <ul id="conditions-list" hidden></ul>
-        <button id="conditions-more" type="button" data-condition-group="medical" aria-controls="conditions-list" aria-expanded="false" hidden>See more</button>
+        <button id="conditions-more" class="more-button" type="button" data-condition-group="medical" aria-controls="conditions-list" aria-expanded="false" hidden>See more</button>
       </section>
 
       <section class="card" aria-labelledby="mental-health-conditions-heading">
         <h2 id="mental-health-conditions-heading">Mental health diagnoses</h2>
         <p id="mental-health-conditions-status" class="status" role="status" aria-live="polite">Loading mental health diagnoses…</p>
         <ul id="mental-health-conditions-list" hidden></ul>
-        <button id="mental-health-conditions-more" type="button" data-condition-group="mental" aria-controls="mental-health-conditions-list" aria-expanded="false" hidden>See more</button>
+        <button id="mental-health-conditions-more" class="more-button" type="button" data-condition-group="mental" aria-controls="mental-health-conditions-list" aria-expanded="false" hidden>See more</button>
       </section>
 
       <section class="card" aria-labelledby="allergies-heading">
@@ -150,7 +151,7 @@
         <h2 id="immunizations-heading">Immunizations</h2>
         <p id="immunizations-status" class="status" role="status" aria-live="polite">Loading immunizations…</p>
         <ul id="immunizations-list" hidden></ul>
-        <button id="immunizations-more" type="button" data-resource-list="Immunization" aria-controls="immunizations-list" aria-expanded="false" hidden>See more</button>
+        <button id="immunizations-more" class="more-button" type="button" data-resource-list="Immunization" aria-controls="immunizations-list" aria-expanded="false" hidden>See more</button>
       </section>
 
       <section class="card" aria-labelledby="medication-reconciliation-heading">
@@ -159,11 +160,11 @@
         <h3>Reported medication use</h3>
         <p id="medication-statements-status" class="status" role="status" aria-live="polite">Loading reported medication use…</p>
         <ul id="medication-statements-list" hidden></ul>
-        <button id="medication-statements-more" type="button" data-resource-list="MedicationStatement" aria-controls="medication-statements-list" aria-expanded="false" hidden>See more</button>
+        <button id="medication-statements-more" class="more-button" type="button" data-resource-list="MedicationStatement" aria-controls="medication-statements-list" aria-expanded="false" hidden>See more</button>
         <h3>Prescription orders</h3>
         <p id="medications-status" class="status" role="status" aria-live="polite">Loading prescription orders…</p>
         <ul id="medications-list" hidden></ul>
-        <button id="medications-more" type="button" data-resource-list="MedicationRequest" aria-controls="medications-list" aria-expanded="false" hidden>See more</button>
+        <button id="medications-more" class="more-button" type="button" data-resource-list="MedicationRequest" aria-controls="medications-list" aria-expanded="false" hidden>See more</button>
       </section>
 
       <section class="card" aria-labelledby="share-heading">
@@ -501,8 +502,8 @@
       button.textContent = conditionGroupsExpanded[group]
         ? (group === "mental" ? "Show less" : "Show less")
         : (group === "mental"
-          ? "See more (" + (resources.length - 10) + " more)"
-          : "See more (" + (resources.length - 10) + " more)");
+          ? "See more"
+          : "See more");
       button.setAttribute("aria-expanded", String(conditionGroupsExpanded[group]));
     }
 
@@ -533,7 +534,7 @@
       button.hidden = observations.length <= 10;
       button.textContent = observationHistoryExpanded[key]
         ? "Show less"
-        : "See more (" + (observations.length - 10) + " more)";
+        : "See more";
       button.setAttribute("aria-expanded", String(observationHistoryExpanded[key]));
     }
 
@@ -563,7 +564,7 @@
       });
       var moreButton = document.getElementById("social-history-more");
       moreButton.hidden = records.length <= 10;
-      moreButton.textContent = socialHistoryExpanded ? "Show less" : "See more (" + (records.length - 10) + " more)";
+      moreButton.textContent = socialHistoryExpanded ? "Show less" : "See more";
       moreButton.setAttribute("aria-expanded", String(socialHistoryExpanded));
       if (list.children.length) {
         list.hidden = false;
