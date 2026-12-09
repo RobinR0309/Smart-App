@@ -19,6 +19,11 @@
     h1 { margin: 0 0 1rem; font-size: clamp(1.7rem, 5vw, 2.2rem); line-height: 1.2; }
     h2 { margin: 0 0 0.85rem; font-size: 1.25rem; line-height: 1.3; }
     .card { margin-top: 1rem; padding: 1.25rem; border: 1px solid #c6d0d9; border-radius: 0.65rem; background: #fff; }
+    .summary-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+    .summary-nav a { display: inline-block; padding: 0.4rem 0.7rem; border: 1px solid #c6d0d9; border-radius: 999px; background: #fff; color: #064f8c; text-decoration: none; }
+    .summary-group { scroll-margin-top: 1rem; }
+    .summary-subsection + .summary-subsection { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid #c6d0d9; }
+    .summary-subsection h3 { margin: 0 0 0.75rem; font-size: 1.05rem; line-height: 1.3; }
     dl { display: grid; grid-template-columns: minmax(7rem, 0.4fr) 1fr; gap: 0.65rem 1rem; margin: 0; }
     dt { font-weight: 650; }
     dd { margin: 0; overflow-wrap: anywhere; }
@@ -69,6 +74,7 @@
     <p id="auth-error" class="card error" role="alert" hidden></p>
 
     <div id="record" hidden>
+
       <section class="card" aria-labelledby="identity-heading">
         <h2 id="identity-heading">Patient</h2>
         <dl>
@@ -78,9 +84,17 @@
           <dt>Age</dt><dd id="age"></dd>
         </dl>
       </section>
+      <nav class="summary-nav" aria-label="Summary sections">
+        <a href="#grouped-results">Results</a>
+        <a href="#grouped-diagnoses">Diagnoses</a>
+        <a href="#grouped-medications">Medications</a>
+        <a href="#grouped-records">Other records</a>
+      </nav>
 
-      <section class="card" aria-labelledby="results-heading">
-        <h2 id="results-heading">Recent results</h2>
+      <section class="card summary-group" id="grouped-results" aria-labelledby="grouped-results-heading">
+        <h2 id="grouped-results-heading">Results</h2>
+        <section class="summary-subsection" aria-labelledby="results-heading">
+        <h3 id="results-heading">Recent results</h3>
         <p id="observations-status" class="status" role="status" aria-live="polite">Loading results…</p>
         <p id="observations-error" class="status error" role="alert" hidden></p>
         <table id="observations-table" hidden>
@@ -100,9 +114,8 @@
           <button id="results-observation-history-more" class="more-button" type="button" aria-controls="results-observation-history-list" aria-expanded="false" data-observation-history="results" hidden>See more</button>
         </details>
       </section>
-
-      <section class="card" aria-labelledby="screening-heading">
-        <h2 id="screening-heading">Screening and assessment scores</h2>
+        <section class="summary-subsection" aria-labelledby="screening-heading">
+        <h3 id="screening-heading">Screening and assessment scores</h3>
         <p id="screening-status" class="status" role="status" aria-live="polite">Loading screening scores…</p>
         <table id="screening-table" hidden>
           <caption class="sr-only">Latest PHQ-9 and GAD-7 screening scores</caption>
@@ -119,43 +132,28 @@
           <button id="screening-observation-history-more" class="more-button" type="button" aria-controls="screening-observation-history-list" aria-expanded="false" data-observation-history="screening" hidden>See more</button>
         </details>
       </section>
-
-      <section class="card" aria-labelledby="social-history-heading">
-        <h2 id="social-history-heading">Social history</h2>
-        <p id="social-history-status" class="status" role="status" aria-live="polite">Loading social history…</p>
-        <ul id="social-history-list" hidden></ul>
-        <button id="social-history-more" class="more-button" type="button" aria-controls="social-history-list" aria-expanded="false" hidden>See more</button>
       </section>
 
-      <section class="card" aria-labelledby="conditions-heading">
-        <h2 id="conditions-heading">Conditions</h2>
+      <section class="card summary-group" id="grouped-diagnoses" aria-labelledby="grouped-diagnoses-heading">
+        <h2 id="grouped-diagnoses-heading">Diagnoses</h2>
+        <section class="summary-subsection" aria-labelledby="conditions-heading">
+        <h3 id="conditions-heading">Conditions</h3>
         <p id="conditions-status" class="status" role="status" aria-live="polite">Loading conditions…</p>
         <ul id="conditions-list" hidden></ul>
         <button id="conditions-more" class="more-button" type="button" data-condition-group="medical" aria-controls="conditions-list" aria-expanded="false" hidden>See more</button>
       </section>
-
-      <section class="card" aria-labelledby="mental-health-conditions-heading">
-        <h2 id="mental-health-conditions-heading">Mental health diagnoses</h2>
+        <section class="summary-subsection" aria-labelledby="mental-health-conditions-heading">
+        <h3 id="mental-health-conditions-heading">Mental health diagnoses</h3>
         <p id="mental-health-conditions-status" class="status" role="status" aria-live="polite">Loading mental health diagnoses…</p>
         <ul id="mental-health-conditions-list" hidden></ul>
         <button id="mental-health-conditions-more" class="more-button" type="button" data-condition-group="mental" aria-controls="mental-health-conditions-list" aria-expanded="false" hidden>See more</button>
       </section>
-
-      <section class="card" aria-labelledby="allergies-heading">
-        <h2 id="allergies-heading">Allergy intolerances</h2>
-        <p id="allergies-status" class="status" role="status" aria-live="polite">Loading allergy intolerances…</p>
-        <ul id="allergies-list" hidden></ul>
       </section>
 
-      <section class="card" aria-labelledby="immunizations-heading">
-        <h2 id="immunizations-heading">Immunizations</h2>
-        <p id="immunizations-status" class="status" role="status" aria-live="polite">Loading immunizations…</p>
-        <ul id="immunizations-list" hidden></ul>
-        <button id="immunizations-more" class="more-button" type="button" data-resource-list="Immunization" aria-controls="immunizations-list" aria-expanded="false" hidden>See more</button>
-      </section>
-
-      <section class="card" aria-labelledby="medication-reconciliation-heading">
-        <h2 id="medication-reconciliation-heading">Medication reconciliation</h2>
+      <section class="card summary-group" id="grouped-medications" aria-labelledby="grouped-medications-heading">
+        <h2 id="grouped-medications-heading">Medications</h2>
+        <section class="summary-subsection" aria-labelledby="medication-reconciliation-heading">
+        <h3 id="medication-reconciliation-heading">Medication reconciliation</h3>
         <p>Compare medications reported as taken with prescription orders. Differences should be reviewed with your care team.</p>
         <h3>Reported medication use</h3>
         <p id="medication-statements-status" class="status" role="status" aria-live="polite">Loading reported medication use…</p>
@@ -165,6 +163,28 @@
         <p id="medications-status" class="status" role="status" aria-live="polite">Loading prescription orders…</p>
         <ul id="medications-list" hidden></ul>
         <button id="medications-more" class="more-button" type="button" data-resource-list="MedicationRequest" aria-controls="medications-list" aria-expanded="false" hidden>See more</button>
+      </section>
+      </section>
+
+      <section class="card summary-group" id="grouped-records" aria-labelledby="grouped-records-heading">
+        <h2 id="grouped-records-heading">Other records</h2>
+        <section class="summary-subsection" aria-labelledby="social-history-heading">
+        <h3 id="social-history-heading">Social history</h3>
+        <p id="social-history-status" class="status" role="status" aria-live="polite">Loading social history…</p>
+        <ul id="social-history-list" hidden></ul>
+        <button id="social-history-more" class="more-button" type="button" aria-controls="social-history-list" aria-expanded="false" hidden>See more</button>
+      </section>
+        <section class="summary-subsection" aria-labelledby="allergies-heading">
+        <h3 id="allergies-heading">Allergy intolerances</h3>
+        <p id="allergies-status" class="status" role="status" aria-live="polite">Loading allergy intolerances…</p>
+        <ul id="allergies-list" hidden></ul>
+      </section>
+        <section class="summary-subsection" aria-labelledby="immunizations-heading">
+        <h3 id="immunizations-heading">Immunizations</h3>
+        <p id="immunizations-status" class="status" role="status" aria-live="polite">Loading immunizations…</p>
+        <ul id="immunizations-list" hidden></ul>
+        <button id="immunizations-more" class="more-button" type="button" data-resource-list="Immunization" aria-controls="immunizations-list" aria-expanded="false" hidden>See more</button>
+      </section>
       </section>
 
       <section class="card" aria-labelledby="share-heading">
@@ -177,7 +197,6 @@
           <div id="share-qr" role="img" aria-label="QR code for the encrypted SMART Health Link"></div>
         </div>
       </section>
-
       <p><a href="./" id="sign-out">Sign out</a></p>
     </div>
   </main>
