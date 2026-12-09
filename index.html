@@ -143,8 +143,6 @@
         <div id="share-output" class="share-output" hidden>
           <label for="share-link">Shareable link</label>
           <textarea id="share-link" rows="4" readonly></textarea>
-          <label for="manifest-url">Short manifest URL</label>
-          <textarea id="manifest-url" rows="2" readonly></textarea>
           <div id="share-qr" role="img" aria-label="QR code for the encrypted SMART Health Link"></div>
         </div>
       </section>
@@ -705,7 +703,6 @@
         var shl = "shlink:/" + base64UrlText(JSON.stringify(payload));
         var shareUrl = "https://viewer.commonhealth.org/#" + shl;
         document.getElementById("share-link").value = shareUrl;
-        document.getElementById("manifest-url").value = manifestUrl;
         document.getElementById("share-output").hidden = false;
 
         var qr = document.getElementById("share-qr");
