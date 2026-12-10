@@ -419,7 +419,7 @@
         }
         markShareSectionLoaded(requestRecords !== null && statementRecords !== null);
       }).catch(function () {
-        showErrorState("medications", "Medication records could not be displayed. Please sign in again and try once more.");
+        showErrorState("medications", "Medication records were received but couldn't be displayed. Please reload the summary and try again.");
         markShareSectionLoaded(false);
       });
     }
@@ -751,7 +751,7 @@
       if (concept) { return conceptText(concept) || "Medication not recorded"; }
       var reference = request && request.medicationReference;
       if (!reference) { return "Medication not recorded"; }
-      return medicationNamesByReference[reference.reference] || reference.display || "Medication not recorded";
+      return reference.display || "Medication details unavailable";
     }
 
 
