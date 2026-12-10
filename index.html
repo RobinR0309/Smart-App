@@ -218,7 +218,7 @@
           loadResourceList(client, "Condition", patient.id);
           loadResourceList(client, "AllergyIntolerance", patient.id);
           loadResourceList(client, "Immunization", patient.id);
-          loadResourceList(client, "Medication", patient.id);
+          loadMedicationReconciliation(client, patient.id);
         });
       })
       .catch(function (error) {
@@ -246,7 +246,11 @@
       button.addEventListener("click", function () {
         var resourceType = button.getAttribute("data-resource-list");
         resourceListsExpanded[resourceType] = !resourceListsExpanded[resourceType];
-        showResourceList(resourceType, summaryData[resourceType]);
+        if (resourceType === "Medication") {
+          showMedicationReconciliation();
+        } else {
+          showResourceList(resourceType, summaryData[resourceType]);
+        }
       });
     });
     document.querySelectorAll("[data-condition-group]").forEach(function (button) {
@@ -362,6 +366,80 @@
         }
         markShareSectionLoaded(false);
       });
+    }
+
+    // This requests this patient's prescriptions and reported medication use; the student should see both sources in Medication reconciliation.
+    function loadMedicationReconciliation(client, patientId) {
+      var patient = encodeURIComponent(patientId);
+      var requestsQuery = "MedicationRequest?patient=" + patient + "&_count=100";
+      var statementsQuery = "MedicationStatement?patient=" + patient + "&_count=100";
+      Promise.all([
+        client.request(requestsQuery, { pageLimit: 0, flat: true }).then(function (result) {
+          return readEntries(result, "MedicationRequest");
+        }).catch(function () {
+          return null;
+        }),
+        client.request(statementsQuery, { pageLimit: 0, flat: true }).then(function (result) {
+          return readEntries(result, "MedicationStatement");
+        }).catch(function () {
+          return null;
+        })
+      ]).then(function (results) {
+        var requestRecords = results[0];
+        var statementRecords = results[1];
+        summaryData.MedicationRequest = requestRecords || [];
+        summaryData.MedicationStatement = statementRecords || [];
+        if (requestRecords === null && statementRecords === null) {
+          showErrorState("medications", "We couldn't load medication records. Other summary sections are still available.");
+          markShareSectionLoaded(false);
+          return;
+        }
+        showMedicationReconciliation();
+        if (requestRecords === null || statementRecords === null) {
+          document.getElementById("medications-status").textContent =
+            "Some medication records could not be loaded. The records available from the other source are shown.";
+        }
+        markShareSectionLoaded(requestRecords !== null && statementRecords !== null);
+      });
+    }
+
+    // This combines prescription orders and reported medication use by date; the student should see up to ten records with a See more control.
+    function showMedicationReconciliation() {
+      var status = document.getElementById("medications-status");
+      var list = document.getElementById("medications-list");
+      var button = document.getElementById("medications-more");
+      var records = (summaryData.MedicationRequest || []).map(function (resource) {
+        return { resource: resource, kind: "Prescription" };
+      }).concat((summaryData.MedicationStatement || []).map(function (resource) {
+        return { resource: resource, kind: "Reported use" };
+      }));
+      records.sort(function (left, right) {
+        return resourceTime(right.resource) - resourceTime(left.resource);
+      });
+      list.textContent = "";
+      if (!records.length) {
+        list.hidden = true;
+        button.hidden = true;
+        status.hidden = false;
+        status.textContent = "No medication records found for this sandbox patient.";
+        return;
+      }
+      var visible = resourceListsExpanded.Medication ? records : records.slice(0, 10);
+      visible.forEach(function (record) {
+        var item = document.createElement("li");
+        item.textContent = record.kind + ": " + resourceSummary(record.resource.resourceType, record.resource);
+        list.appendChild(item);
+      });
+      list.hidden = false;
+      button.hidden = records.length <= 10;
+      button.textContent = resourceListsExpanded.Medication ? "Show less" : "See more";
+      button.setAttribute("aria-expanded", String(resourceListsExpanded.Medication));
+      status.hidden = records.length <= 10;
+      if (records.length > 10) {
+        status.textContent = resourceListsExpanded.Medication
+          ? "Showing all " + records.length + " medication records."
+          : "Showing 10 of " + records.length + " medication records. Select See more to view the rest.";
+      }
     }
 
     // This reads resources of the expected type from a FHIR search bundle; the student should see only entries for the requested section.
