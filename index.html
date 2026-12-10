@@ -396,6 +396,7 @@
         }
         showMedicationReconciliation();
         if (requestRecords === null || statementRecords === null) {
+          document.getElementById("medications-status").hidden = false;
           document.getElementById("medications-status").textContent =
             "Some medication records could not be loaded. The records available from the other source are shown.";
         }
