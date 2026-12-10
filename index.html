@@ -204,6 +204,8 @@
     var socialHistoryConditionFailed = false;
     var socialHistoryExpanded = false;
     var conditionGroupsExpanded = { medical: false, mental: false };
+    var medicationNamesByReference = Object.create(null);
+    var medicationLookupPromises = Object.create(null);
     var resourceListsExpanded = { Immunization: false, MedicationRequest: false, MedicationStatement: false };
     var observationHistoryExpanded = { results: false, screening: false };
     var shareLoadFailed = false;
@@ -349,7 +351,13 @@
       var query = resourceType + "?patient=" + encodeURIComponent(patientId) + "&_count=100";
       client.request(query, { pageLimit: 0, flat: true }).then(function (bundle) {
         summaryData[resourceType] = readEntries(bundle, resourceType);
-        showResourceList(resourceType, summaryData[resourceType]);
+        if (resourceType === "MedicationRequest" || resourceType === "MedicationStatement") {
+          loadReferencedMedicationDetails(client, summaryData[resourceType]).then(function () {
+            showResourceList(resourceType, summaryData[resourceType]);
+          });
+        } else {
+          showResourceList(resourceType, summaryData[resourceType]);
+        }
         if (resourceType === "Condition") {
           socialHistoryConditionLoaded = true;
           renderSocialHistory();
@@ -639,12 +647,33 @@
       return "Record";
     }
 
-    // This reads medicationCodeableConcept or medicationReference display; the student should see a medication name when the request contains one.
+    // This reads a medication code or resolved Medication reference; the student should see the medicine name when the server provides one.
     function medicationName(request) {
       var concept = request && request.medicationCodeableConcept;
       if (concept) { return conceptText(concept) || "Medication not recorded"; }
       var reference = request && request.medicationReference;
-      return reference && reference.display || "Medication not recorded";
+      if (!reference) { return "Medication not recorded"; }
+      return medicationNamesByReference[reference.reference] || reference.display || "Medication not recorded";
+    }
+
+    // This requests each referenced Medication resource with the newly authorized read scope and reads its code; the student should see resolved names beside medication status and date.
+    function loadReferencedMedicationDetails(client, resources) {
+      var references = resources.map(function (resource) {
+        return resource && resource.medicationReference && resource.medicationReference.reference;
+      }).filter(function (reference, index, all) {
+        return reference && all.indexOf(reference) === index;
+      });
+      var lookups = references.map(function (reference) {
+        if (!medicationLookupPromises[reference]) {
+          medicationLookupPromises[reference] = client.request(reference).then(function (medication) {
+            medicationNamesByReference[reference] = conceptText(medication && medication.code);
+          }).catch(function () {
+            // Keep the reference display as a fallback if this Medication cannot be read.
+          });
+        }
+        return medicationLookupPromises[reference];
+      });
+      return Promise.all(lookups);
     }
 
     // This reads a CodeableConcept's text or coding display; the student should see a human-readable condition, allergy, or vaccine label.
