@@ -155,14 +155,8 @@
       </section>
 
       <section class="card" aria-labelledby="medication-reconciliation-heading">
-        <h2 id="medication-reconciliation-heading">Medication reconciliation</h2>
-        <p>Compare medications reported as taken with prescription orders. Differences should be reviewed with your care team.</p>
-        <h3>Reported medication use</h3>
-        <p id="medication-statements-status" class="status" role="status" aria-live="polite">Loading reported medication use…</p>
-        <ul id="medication-statements-list" hidden></ul>
-        <button id="medication-statements-more" class="more-button" type="button" data-resource-list="MedicationStatement" aria-controls="medication-statements-list" aria-expanded="false" hidden>See more</button>
-        <h3>Prescription orders</h3>
-        <p id="medications-status" class="status" role="status" aria-live="polite">Loading prescription orders…</p>
+        <h2 id="medication-reconciliation-heading">Current medications</h2>
+        <p id="medications-status" class="status" role="status" aria-live="polite">Loading current medications…</p>
         <ul id="medications-list" hidden></ul>
         <button id="medications-more" class="more-button" type="button" data-resource-list="MedicationRequest" aria-controls="medications-list" aria-expanded="false" hidden>See more</button>
       </section>
@@ -197,7 +191,7 @@
       MedicationRequest: [],
       MedicationStatement: []
     };
-    var pendingShareSections = 7;
+    var pendingShareSections = 6;
     var socialHistoryObservationLoaded = false;
     var socialHistoryConditionLoaded = false;
     var socialHistoryObservationFailed = false;
@@ -206,7 +200,7 @@
     var conditionGroupsExpanded = { medical: false, mental: false };
     var medicationNamesByReference = Object.create(null);
     var medicationLookupPromises = Object.create(null);
-    var resourceListsExpanded = { Immunization: false, MedicationRequest: false, MedicationStatement: false };
+    var resourceListsExpanded = { Immunization: false, MedicationRequest: false };
     var observationHistoryExpanded = { results: false, screening: false };
     var shareLoadFailed = false;
     pageStatus.hidden = false;
@@ -225,7 +219,6 @@
           loadResourceList(client, "AllergyIntolerance", patient.id);
           loadResourceList(client, "Immunization", patient.id);
           loadResourceList(client, "MedicationRequest", patient.id);
-          loadResourceList(client, "MedicationStatement", patient.id);
         });
       })
       .catch(function (error) {
@@ -348,10 +341,12 @@
 
     // This requests one approved resource type for the authorized patient ID; the student should see that record list or a section-specific error.
     function loadResourceList(client, resourceType, patientId) {
-      var query = resourceType + "?patient=" + encodeURIComponent(patientId) + "&_count=100";
+      var query = resourceType + "?patient=" + encodeURIComponent(patientId) +
+        (resourceType === "MedicationRequest" ? "&status=active" : "") + "&_count=100";
       client.request(query, { pageLimit: 0, flat: true }).then(function (bundle) {
         summaryData[resourceType] = readEntries(bundle, resourceType);
-        if (resourceType === "MedicationRequest" || resourceType === "MedicationStatement") {
+        if (resourceType === "MedicationRequest") {
+          summaryData[resourceType] = summaryData[resourceType].filter(isCurrentMedicationRequest);
           loadReferencedMedicationDetails(client, summaryData[resourceType]).then(function () {
             showResourceList(resourceType, summaryData[resourceType]);
           });
@@ -374,6 +369,11 @@
         }
         markShareSectionLoaded(false);
       });
+    }
+
+    // This keeps only requests the FHIR server marks active; the student should see current prescriptions without stopped or completed orders.
+    function isCurrentMedicationRequest(request) {
+      return !!request && request.status === "active";
     }
 
     // This reads resources of the expected type from a FHIR search bundle; the student should see only entries for the requested section.
@@ -425,7 +425,9 @@
         return;
       }
       if (!resources.length) {
-        status.textContent = "No " + emptyLabel(resourceType) + " records found for this sandbox patient.";
+        status.textContent = resourceType === "MedicationRequest"
+          ? "No current medications found for this sandbox patient."
+          : "No " + emptyLabel(resourceType) + " records found for this sandbox patient.";
         var emptyMoreButtonId = {
           Immunization: "immunizations-more",
           MedicationRequest: "medications-more",
