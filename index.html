@@ -368,29 +368,46 @@
       });
     }
 
-    // This requests this patient's prescriptions and reported medication use; the student should see both sources in Medication reconciliation.
+    // This requests this patient's prescriptions and reported medication use; the student should see both sources or a clear error after 30 seconds.
     function loadMedicationReconciliation(client, patientId) {
       var patient = encodeURIComponent(patientId);
       var requestsQuery = "MedicationRequest?patient=" + patient + "&_count=100";
       var statementsQuery = "MedicationStatement?patient=" + patient + "&_count=100";
+
+      // This reads all available pages for one medication source, up to 50 pages, then reports failure or timeout; the student should see records or an error instead of endless loading.
+      function requestMedicationSource(query, resourceType) {
+        return new Promise(function (resolve) {
+          var settled = false;
+          var timer = setTimeout(function () {
+            if (!settled) {
+              settled = true;
+              resolve(null);
+            }
+          }, 30000);
+          client.request(query, { pageLimit: 50, flat: true }).then(function (result) {
+            if (settled) { return; }
+            settled = true;
+            clearTimeout(timer);
+            resolve(readEntries(result, resourceType));
+          }).catch(function () {
+            if (settled) { return; }
+            settled = true;
+            clearTimeout(timer);
+            resolve(null);
+          });
+        });
+      }
+
       Promise.all([
-        client.request(requestsQuery, { pageLimit: 0, flat: true }).then(function (result) {
-          return readEntries(result, "MedicationRequest");
-        }).catch(function () {
-          return null;
-        }),
-        client.request(statementsQuery, { pageLimit: 0, flat: true }).then(function (result) {
-          return readEntries(result, "MedicationStatement");
-        }).catch(function () {
-          return null;
-        })
+        requestMedicationSource(requestsQuery, "MedicationRequest"),
+        requestMedicationSource(statementsQuery, "MedicationStatement")
       ]).then(function (results) {
         var requestRecords = results[0];
         var statementRecords = results[1];
         summaryData.MedicationRequest = requestRecords || [];
         summaryData.MedicationStatement = statementRecords || [];
         if (requestRecords === null && statementRecords === null) {
-          showErrorState("medications", "We couldn't load medication records. Other summary sections are still available.");
+          showErrorState("medications", "Medication records could not be loaded. Please sign in again and approve medication access.");
           markShareSectionLoaded(false);
           return;
         }
@@ -401,6 +418,9 @@
             "Some medication records could not be loaded. The records available from the other source are shown.";
         }
         markShareSectionLoaded(requestRecords !== null && statementRecords !== null);
+      }).catch(function () {
+        showErrorState("medications", "Medication records could not be displayed. Please sign in again and try once more.");
+        markShareSectionLoaded(false);
       });
     }
 
