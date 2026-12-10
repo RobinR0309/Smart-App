@@ -157,7 +157,9 @@
       <section class="card" aria-labelledby="medication-reconciliation-heading">
         <h2 id="medication-reconciliation-heading">Medication reconciliation</h2>
         <p>Compare medications reported as taken with prescription orders. Differences should be reviewed with your care team.</p>
-        <p id="medications-status" class="status" role="status" aria-live="polite">Medication reconciliation records aren’t available for this sign-in.</p>
+        <p id="medications-status" class="status" role="status" aria-live="polite">Loading medication records…</p>
+        <ul id="medications-list" hidden></ul>
+        <button id="medications-more" class="more-button" type="button" data-resource-list="Medication" aria-controls="medications-list" aria-expanded="false" hidden>See more</button>
       </section>
 
       <section class="card" aria-labelledby="share-heading">
@@ -187,17 +189,18 @@
       AllergyIntolerance: [],
       SocialHistoryObservation: [],
       Immunization: [],
+      Medication: [],
       MedicationRequest: [],
       MedicationStatement: []
     };
-    var pendingShareSections = 5;
+    var pendingShareSections = 6;
     var socialHistoryObservationLoaded = false;
     var socialHistoryConditionLoaded = false;
     var socialHistoryObservationFailed = false;
     var socialHistoryConditionFailed = false;
     var socialHistoryExpanded = false;
     var conditionGroupsExpanded = { medical: false, mental: false };
-    var resourceListsExpanded = { Immunization: false,  };
+    var resourceListsExpanded = { Immunization: false, Medication: false };
     var observationHistoryExpanded = { results: false, screening: false };
     var shareLoadFailed = false;
     pageStatus.hidden = false;
@@ -215,6 +218,7 @@
           loadResourceList(client, "Condition", patient.id);
           loadResourceList(client, "AllergyIntolerance", patient.id);
           loadResourceList(client, "Immunization", patient.id);
+          loadResourceList(client, "Medication", patient.id);
         });
       })
       .catch(function (error) {
@@ -376,6 +380,7 @@
         Condition: "conditions",
         AllergyIntolerance: "allergies",
         Immunization: "immunizations",
+        Medication: "medications",
         MedicationRequest: "medications",
         MedicationStatement: "medication-statements"
       }[resourceType];
@@ -458,6 +463,7 @@
         Condition: "medical condition",
         AllergyIntolerance: "allergy intolerance",
         Immunization: "immunization",
+        Medication: "medication",
         MedicationRequest: "medication request",
         MedicationStatement: "reported medication use"
       }[resourceType] || "matching";
@@ -622,6 +628,13 @@
       }
       if (resourceType === "Immunization") {
         return joinParts([conceptText(resource.vaccineCode) || "Vaccine not recorded", resource.status || "Status not recorded", formatDate(resource.occurrenceDateTime || resource.recorded)]);
+      }
+      if (resourceType === "Medication") {
+        return joinParts([
+          conceptText(resource.code) || "Medication not recorded",
+          resource.status ? "Product status: " + resource.status : "",
+          conceptText(resource.form)
+        ]);
       }
       if (resourceType === "MedicationRequest") {
         return joinParts([medicationName(resource), resource.status || "Status not recorded", formatDate(resource.authoredOn)]);
@@ -914,7 +927,7 @@
       });
       var problemReferences = problemConditions.map(addResource);
       var allergyReferences = data.AllergyIntolerance.map(addResource);
-      var medicationResources = data.MedicationStatement.concat(data.MedicationRequest);
+      var medicationResources = (data.Medication || []).concat(data.MedicationStatement, data.MedicationRequest);
       var medicationReferences = medicationResources.map(addResource);
       var immunizationReferences = data.Immunization.map(addResource);
       var vitalObservations = data.Observation.filter(function (item) {
