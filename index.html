@@ -51,6 +51,26 @@
       th, td { padding: 0.65rem 0.35rem; }
     }
 
+    /* Compact medication rows keep the source and status visible. */
+    #medications-list { list-style: none; padding: 0; margin: 0; }
+    #medications-list > li { border-top: 1px solid #d3e1ea; padding: 0.65rem 0; margin: 0; }
+    #medications-list details { margin: 0; }
+    #medications-list summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, 0.35fr) auto; gap: 0.5rem; align-items: center; cursor: pointer; list-style: none; }
+    #medications-list summary::-webkit-details-marker { display: none; }
+    #medications-list summary::after { content: "⌄"; font-size: 1.15rem; }
+    #medications-list details[open] summary::after { content: "⌃"; }
+    .medication-name { color: #172b3b; font-weight: 650; overflow-wrap: anywhere; }
+    .medication-source { display: block; color: #486174; font-size: 0.85rem; font-weight: 400; }
+    .medication-status { justify-self: start; background: #e6f2f9; color: #174a70; border-radius: 1rem; padding: 0.15rem 0.65rem; font-size: 0.85rem; font-weight: 600; }
+    .medication-detail { margin: 0.5rem 0 0; padding: 0.6rem 0.75rem; border-radius: 0.5rem; background: #f2f8fc; color: #314d60; overflow-wrap: anywhere; }
+    .medication-detail p { margin: 0.15rem 0; }
+    #medications-more { margin-bottom: 0; }
+    @media (max-width: 30rem) {
+      #medications-list summary { grid-template-columns: minmax(0, 1fr) auto; }
+      #medications-list .medication-status { grid-column: 1; }
+      #medications-list summary::after { grid-column: 2; grid-row: 1; }
+    }
+
     /* Patient portal layout */
     body { position: relative; background: #dcecf7; }
     .portal-header { background: #174a70; color: #fff; }
@@ -605,6 +625,8 @@
     }
 
     // This combines prescription orders and reported medication use by date; the student should see up to five records with a See more control.
+    // This displays each reported use or prescription with its status, date, and directions.
+    // Students can open a row for details and select See more for the remaining records.
     function showMedicationReconciliation() {
       var status = document.getElementById("medications-status");
       var list = document.getElementById("medications-list");
@@ -627,8 +649,41 @@
       }
       var visible = resourceListsExpanded.Medication ? records : records.slice(0, CARD_PREVIEW_LIMIT);
       visible.forEach(function (record) {
+        var resource = record.resource;
         var item = document.createElement("li");
-        item.textContent = record.kind + ": " + resourceSummary(record.resource.resourceType, record.resource);
+        var details = document.createElement("details");
+        var summary = document.createElement("summary");
+        var name = document.createElement("span");
+        name.className = "medication-name";
+        name.textContent = medicationName(resource);
+        var source = document.createElement("span");
+        source.className = "medication-source";
+        source.textContent = record.kind;
+        name.appendChild(source);
+        var badge = document.createElement("span");
+        badge.className = "medication-status";
+        badge.textContent = resource.status || "Status not recorded";
+        summary.appendChild(name);
+        summary.appendChild(badge);
+        details.appendChild(summary);
+        var body = document.createElement("div");
+        body.className = "medication-detail";
+        var date = resource.authoredOn || resource.effectiveDateTime ||
+          (resource.effectivePeriod && resource.effectivePeriod.start) || resource.dateAsserted;
+        var dateLine = document.createElement("p");
+        dateLine.textContent = "Date · " + (formatDate(date) || "Not recorded");
+        body.appendChild(dateLine);
+        var directions = resource.dosageInstruction || resource.dosage || [];
+        if (!Array.isArray(directions)) { directions = [directions]; }
+        directions.forEach(function (direction) {
+          if (direction && direction.text) {
+            var line = document.createElement("p");
+            line.textContent = "Directions · " + direction.text;
+            body.appendChild(line);
+          }
+        });
+        details.appendChild(body);
+        item.appendChild(details);
         list.appendChild(item);
       });
       list.hidden = false;
@@ -639,7 +694,7 @@
       if (records.length > CARD_PREVIEW_LIMIT) {
         status.textContent = resourceListsExpanded.Medication
           ? "Showing all " + records.length + " medication records."
-          : "Showing " + CARD_PREVIEW_LIMIT + " of " + records.length + " medication records. Select See more to view the rest.";
+          : "Showing " + CARD_PREVIEW_LIMIT + " of " + records.length + " medication records.";
       }
     }
 
