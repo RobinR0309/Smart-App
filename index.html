@@ -143,6 +143,26 @@
       .condition-recorded { grid-column: 1 / -1; }
       .condition-recorded small { display: inline; }
     }
+    /* Immunizations show the vaccine, status, and date in compact rows. */
+    #immunizations-list { list-style: none; margin: 0; padding: 0; }
+    #immunizations-list > li { margin: 0; padding: 0.65rem 0; border-top: 1px solid #d3e1ea; }
+    #immunizations-list details { margin: 0; }
+    #immunizations-list summary { cursor: pointer; list-style: none; }
+    #immunizations-list summary::-webkit-details-marker { display: none; }
+    #immunizations-list summary .vaccine-name::after { content: " ⌄"; color: #175d8b; }
+    #immunizations-list details[open] .vaccine-name::after { content: " ⌃"; }
+    .vaccine-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(6rem, auto); gap: 0.5rem; align-items: center; }
+    .vaccine-name { color: #172b3b; font-weight: 650; overflow-wrap: anywhere; }
+    .vaccine-badge { justify-self: start; border-radius: 1rem; background: #e6f2f9; color: #174a70; padding: 0.15rem 0.65rem; font-size: 0.85rem; font-weight: 600; }
+    .vaccine-date { color: #486174; font-size: 0.85rem; }
+    .vaccine-date small { display: block; font-size: inherit; }
+    .vaccine-detail { margin: 0.5rem 0 0; padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: #f2f8fc; color: #314d60; overflow-wrap: anywhere; }
+    #immunizations-more { margin-bottom: 0; }
+    @media (max-width: 30rem) {
+      .vaccine-row { grid-template-columns: minmax(0, 1fr) auto; }
+      .vaccine-date { grid-column: 1 / -1; }
+      .vaccine-date small { display: inline; }
+    }
     /* Each column stacks its cards independently as histories expand. */
     .clinical-columns { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0.5rem; }
     .clinical-column { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
@@ -786,7 +806,11 @@
         : resources;
       visibleResources.forEach(function (resource) {
         var item = document.createElement("li");
-        item.textContent = resourceSummary(resourceType, resource);
+        if (resourceType === "Immunization") {
+          item.appendChild(immunizationRow(resource));
+        } else {
+          item.textContent = resourceSummary(resourceType, resource);
+        }
         list.appendChild(item);
       });
       list.hidden = false;
@@ -810,6 +834,42 @@
           : "See more";
         moreButton.setAttribute("aria-expanded", String(resourceListsExpanded[resourceType]));
       }
+    }
+
+    // This displays the vaccine name, status, and occurrence date.
+    // A recorded manufacturer can be expanded. Dosage, site, and lot are omitted.
+    function immunizationRow(resource) {
+      var row = document.createElement("div");
+      row.className = "vaccine-row";
+      var name = document.createElement("span");
+      name.className = "vaccine-name";
+      name.textContent = conceptText(resource.vaccineCode) || "Vaccine not recorded";
+      var badge = document.createElement("span");
+      badge.className = "vaccine-badge";
+      var statuses = { completed: "Completed", "not-done": "Not done", "entered-in-error": "Entered in error" };
+      badge.textContent = statuses[resource.status] || resource.status || "Status not recorded";
+      var date = document.createElement("span");
+      date.className = "vaccine-date";
+      var label = document.createElement("small");
+      label.textContent = resource.status === "completed" ? "Date given" : "Date";
+      date.appendChild(label);
+      var occurrence = resource.occurrenceDateTime
+        ? formatDate(resource.occurrenceDateTime) : resource.occurrenceString;
+      date.appendChild(document.createTextNode(occurrence || "Not recorded"));
+      row.appendChild(name);
+      row.appendChild(badge);
+      row.appendChild(date);
+      var manufacturer = resource.manufacturer && resource.manufacturer.display;
+      if (!manufacturer) { return row; }
+      var details = document.createElement("details");
+      var summary = document.createElement("summary");
+      summary.appendChild(row);
+      details.appendChild(summary);
+      var detail = document.createElement("p");
+      detail.className = "vaccine-detail";
+      detail.textContent = "Manufacturer · " + manufacturer;
+      details.appendChild(detail);
+      return details;
     }
 
     // This supplies the patient-facing empty message for a resource section; the student should see a clear no-records state.
