@@ -212,6 +212,7 @@
         <h2 id="allergies-heading">Allergy intolerances</h2>
         <p id="allergies-status" class="status" role="status" aria-live="polite">Loading allergy intolerances…</p>
         <ul id="allergies-list" hidden></ul>
+        <button id="allergies-more" class="more-button" type="button" data-resource-list="AllergyIntolerance" aria-controls="allergies-list" aria-expanded="false" hidden>See more</button>
       </section>
 
       <section class="card" aria-labelledby="immunizations-heading">
@@ -271,7 +272,8 @@
     var socialHistoryConditionFailed = false;
     var socialHistoryExpanded = false;
     var conditionGroupsExpanded = { medical: false, mental: false };
-    var resourceListsExpanded = { Immunization: false, Medication: false };
+    var CARD_PREVIEW_LIMIT = 5;
+    var resourceListsExpanded = { Immunization: false, AllergyIntolerance: false, Medication: false };
     var observationHistoryExpanded = { results: false, screening: false };
     var visitRecords = [];
     var visitsExpanded = false;
@@ -480,7 +482,7 @@
         button.hidden = true;
         return;
       }
-      (visitsExpanded ? sorted : sorted.slice(0, 10)).forEach(function (visit) {
+      (visitsExpanded ? sorted : sorted.slice(0, CARD_PREVIEW_LIMIT)).forEach(function (visit) {
         var item = document.createElement("li");
         var date = visit.period && (visit.period.start || visit.period.end);
         var dateLabel = document.createElement("div");
@@ -523,7 +525,7 @@
       });
       list.hidden = false;
       status.hidden = true;
-      button.hidden = sorted.length <= 10;
+      button.hidden = sorted.length <= CARD_PREVIEW_LIMIT;
       button.textContent = visitsExpanded ? "Show less" : "See more";
       button.setAttribute("aria-expanded", String(visitsExpanded));
     }
@@ -591,7 +593,7 @@
       });
     }
 
-    // This combines prescription orders and reported medication use by date; the student should see up to ten records with a See more control.
+    // This combines prescription orders and reported medication use by date; the student should see up to five records with a See more control.
     function showMedicationReconciliation() {
       var status = document.getElementById("medications-status");
       var list = document.getElementById("medications-list");
@@ -612,21 +614,21 @@
         status.textContent = "No medication records found for this sandbox patient.";
         return;
       }
-      var visible = resourceListsExpanded.Medication ? records : records.slice(0, 10);
+      var visible = resourceListsExpanded.Medication ? records : records.slice(0, CARD_PREVIEW_LIMIT);
       visible.forEach(function (record) {
         var item = document.createElement("li");
         item.textContent = record.kind + ": " + resourceSummary(record.resource.resourceType, record.resource);
         list.appendChild(item);
       });
       list.hidden = false;
-      button.hidden = records.length <= 10;
+      button.hidden = records.length <= CARD_PREVIEW_LIMIT;
       button.textContent = resourceListsExpanded.Medication ? "Show less" : "See more";
       button.setAttribute("aria-expanded", String(resourceListsExpanded.Medication));
-      status.hidden = records.length <= 10;
-      if (records.length > 10) {
+      status.hidden = records.length <= CARD_PREVIEW_LIMIT;
+      if (records.length > CARD_PREVIEW_LIMIT) {
         status.textContent = resourceListsExpanded.Medication
           ? "Showing all " + records.length + " medication records."
-          : "Showing 10 of " + records.length + " medication records. Select See more to view the rest.";
+          : "Showing " + CARD_PREVIEW_LIMIT + " of " + records.length + " medication records. Select See more to view the rest.";
       }
     }
 
@@ -684,6 +686,7 @@
           ? "No current medications found for this sandbox patient."
           : "No " + emptyLabel(resourceType) + " records found for this sandbox patient.";
         var emptyMoreButtonId = {
+          AllergyIntolerance: "allergies-more",
           Immunization: "immunizations-more",
           MedicationRequest: "medications-more",
           MedicationStatement: "medication-statements-more"
@@ -693,7 +696,7 @@
       }
       resources.sort(function (left, right) { return resourceTime(right) - resourceTime(left); });
       var visibleResources = resourceListsExpanded[resourceType] === false
-        ? resources.slice(0, 10)
+        ? resources.slice(0, CARD_PREVIEW_LIMIT)
         : resources;
       visibleResources.forEach(function (resource) {
         var item = document.createElement("li");
@@ -702,11 +705,11 @@
       });
       list.hidden = false;
       var isMedicationList = resourceType === "MedicationRequest" || resourceType === "MedicationStatement";
-      status.hidden = !isMedicationList || resources.length <= 10;
-      if (isMedicationList && resources.length > 10) {
+      status.hidden = !isMedicationList || resources.length <= CARD_PREVIEW_LIMIT;
+      if (isMedicationList && resources.length > CARD_PREVIEW_LIMIT) {
         status.textContent = resourceListsExpanded[resourceType]
           ? "Showing all " + resources.length + " medication records."
-          : "Showing 10 of " + resources.length + " medication records. Select See more to view the rest.";
+          : "Showing " + CARD_PREVIEW_LIMIT + " of " + resources.length + " medication records. Select See more to view the rest.";
       }
       var moreButtonId = {
         Immunization: "immunizations-more",
@@ -715,7 +718,7 @@
       }[resourceType];
       if (moreButtonId) {
         var moreButton = document.getElementById(moreButtonId);
-        moreButton.hidden = resources.length <= 10;
+        moreButton.hidden = resources.length <= CARD_PREVIEW_LIMIT;
         moreButton.textContent = resourceListsExpanded[resourceType]
           ? "Show less"
           : "See more";
@@ -759,7 +762,7 @@
         return;
       }
       resources.sort(function (left, right) { return resourceTime(right) - resourceTime(left); });
-      var visibleResources = conditionGroupsExpanded[group] ? resources : resources.slice(0, 10);
+      var visibleResources = conditionGroupsExpanded[group] ? resources : resources.slice(0, CARD_PREVIEW_LIMIT);
       visibleResources.forEach(function (resource) {
         var item = document.createElement("li");
         item.textContent = resourceSummary("Condition", resource);
@@ -767,7 +770,7 @@
       });
       status.hidden = true;
       list.hidden = false;
-      button.hidden = resources.length <= 10;
+      button.hidden = resources.length <= CARD_PREVIEW_LIMIT;
       button.textContent = conditionGroupsExpanded[group]
         ? (group === "mental" ? "Show less" : "Show less")
         : (group === "mental"
@@ -776,7 +779,7 @@
       button.setAttribute("aria-expanded", String(conditionGroupsExpanded[group]));
     }
 
-    // This sorts the matching patient Observations newest first and shows the first ten; the student can expand the card to see the remaining records.
+    // This sorts the matching patient Observations newest first and shows the first five; the student can expand the card to see the remaining records.
     function renderObservationHistory(key, observations, emptyMessage) {
       var status = document.getElementById(key + "-observation-history-status");
       var list = document.getElementById(key + "-observation-history-list");
@@ -792,7 +795,7 @@
         button.hidden = true;
         return;
       }
-      var visible = observationHistoryExpanded[key] ? observations : observations.slice(0, 10);
+      var visible = observationHistoryExpanded[key] ? observations : observations.slice(0, CARD_PREVIEW_LIMIT);
       visible.forEach(function (observation) {
         var item = document.createElement("li");
         item.textContent = observationSummary(observation);
@@ -800,7 +803,7 @@
       });
       status.hidden = true;
       list.hidden = false;
-      button.hidden = observations.length <= 10;
+      button.hidden = observations.length <= CARD_PREVIEW_LIMIT;
       button.textContent = observationHistoryExpanded[key]
         ? "Show less"
         : "See more";
@@ -823,7 +826,7 @@
       records.sort(function (left, right) {
         return resourceTime(right.resource) - resourceTime(left.resource);
       });
-      var visibleRecords = socialHistoryExpanded ? records : records.slice(0, 10);
+      var visibleRecords = socialHistoryExpanded ? records : records.slice(0, CARD_PREVIEW_LIMIT);
       visibleRecords.forEach(function (record) {
         var item = document.createElement("li");
         item.textContent = record.isCondition
@@ -832,7 +835,7 @@
         list.appendChild(item);
       });
       var moreButton = document.getElementById("social-history-more");
-      moreButton.hidden = records.length <= 10;
+      moreButton.hidden = records.length <= CARD_PREVIEW_LIMIT;
       moreButton.textContent = socialHistoryExpanded ? "Show less" : "See more";
       moreButton.setAttribute("aria-expanded", String(socialHistoryExpanded));
       if (list.children.length) {
