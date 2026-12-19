@@ -50,9 +50,50 @@
       dd { margin-bottom: 0.5rem; }
       th, td { padding: 0.65rem 0.35rem; }
     }
+
+    /* Patient portal layout */
+    body { position: relative; background: #dcecf7; }
+    .portal-header { background: #174a70; color: #fff; }
+    .portal-brand { width: min(100% - 2rem, 70rem); margin: 0 auto; padding: 0.9rem 0; display: flex; align-items: center; gap: 0.65rem; font-size: 1.3rem; font-weight: 700; }
+    .portal-mark { width: 2.15rem; height: 2.15rem; display: grid; place-items: center; border-radius: 0.6rem; background: #dcecf7; color: #174a70; }
+    .portal-signout { position: absolute; top: 0.95rem; right: max(1rem, calc((100vw - 70rem) / 2)); margin: 0; }
+    .portal-signout a { display: block; color: #fff; border: 1px solid #a7c7dc; border-radius: 0.5rem; padding: 0.35rem 0.75rem; text-decoration: none; }
+    main { width: min(100% - 2rem, 70rem); padding: 1.5rem 0 3rem; }
+    h1 { color: #172b3b; letter-spacing: -0.035em; }
+    h2 { color: #174a70; letter-spacing: -0.02em; }
+    #record { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0.9rem; }
+    #record > .card { min-width: 0; margin: 0; border: 1px solid #c5d8e5; border-radius: 0.85rem; background: #fff; box-shadow: 0 2px 5px #174a7010; }
+    #record > .card[aria-labelledby="identity-heading"],
+    #record > .card[aria-labelledby="medication-reconciliation-heading"],
+    #record > .card[aria-labelledby="share-heading"],
+    .summary-nav { grid-column: 1 / -1; }
+    #record > .card[aria-labelledby="identity-heading"] { border-left: 0.3rem solid #397da8; }
+    #record > .card[aria-labelledby="identity-heading"] dl { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.15rem 1rem; }
+    #record > .card[aria-labelledby="identity-heading"] dt { grid-row: 1; color: #486174; font-size: 0.85rem; }
+    #record > .card[aria-labelledby="identity-heading"] dd { grid-row: 2; font-weight: 650; }
+    .summary-nav { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .summary-nav a { color: #174a70; background: #f2f8fc; border: 1px solid #c5d8e5; border-radius: 2rem; padding: 0.35rem 0.85rem; text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+    #record ul { padding-left: 1.2rem; overflow-wrap: anywhere; }
+    #record li { padding: 0.35rem 0; }
+    #record details { margin-top: 0.75rem; }
+    #record summary { color: #175d8b; font-weight: 650; cursor: pointer; }
+    @media (max-width: 44rem) {
+      #record { grid-template-columns: 1fr; }
+      #record > .card[aria-labelledby="identity-heading"] dl { grid-template-columns: minmax(5.5rem, 0.4fr) 1fr; gap: 0.35rem 0.75rem; }
+      #record > .card[aria-labelledby="identity-heading"] dt,
+      #record > .card[aria-labelledby="identity-heading"] dd { grid-row: auto; }
+      #record > .card { padding: 1rem; }
+      main { width: min(100% - 1.25rem, 70rem); }
+    }
   </style>
 </head>
 <body>
+  <header class="portal-header">
+    <div class="portal-brand">
+      <span class="portal-mark" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-7 4 14 3-7h5"/></svg></span>
+      My Health
+    </div>
+  </header>
   <main>
     <p id="page-status" class="status" role="status" aria-live="polite" hidden>Checking your sign-in…</p>
     <h1>Patient summary</h1>
@@ -69,8 +110,9 @@
     <p id="auth-error" class="card error" role="alert" hidden></p>
 
     <div id="record" hidden>
+      <p class="portal-signout"><a href="./" id="sign-out">Sign out</a></p>
       <section class="card" aria-labelledby="identity-heading">
-        <h2 id="identity-heading">Patient</h2>
+        <h2 id="identity-heading">Patient profile</h2>
         <dl>
           <dt>Name</dt><dd id="name"></dd>
           <dt>Gender</dt><dd id="gender"></dd>
@@ -78,7 +120,12 @@
           <dt>Age</dt><dd id="age"></dd>
         </dl>
       </section>
-
+      <nav class="summary-nav" aria-label="Summary sections">
+        <a href="#results-heading">Results</a>
+        <a href="#medication-reconciliation-heading">Medications</a>
+        <a href="#visits-heading">Visits</a>
+        <a href="#conditions-heading">Care</a>
+      </nav>
       <section class="card" aria-labelledby="results-heading">
         <h2 id="results-heading">Recent results</h2>
         <p id="observations-status" class="status" role="status" aria-live="polite">Loading results…</p>
@@ -120,11 +167,12 @@
         </details>
       </section>
 
-      <section class="card" aria-labelledby="social-history-heading">
-        <h2 id="social-history-heading">Social history</h2>
-        <p id="social-history-status" class="status" role="status" aria-live="polite">Loading social history…</p>
-        <ul id="social-history-list" hidden></ul>
-        <button id="social-history-more" class="more-button" type="button" aria-controls="social-history-list" aria-expanded="false" hidden>See more</button>
+      <section class="card" aria-labelledby="medication-reconciliation-heading">
+        <h2 id="medication-reconciliation-heading">Medication reconciliation</h2>
+        <p>Compare medications reported as taken with prescription orders. Differences should be reviewed with your care team.</p>
+        <p id="medications-status" class="status" role="status" aria-live="polite">Loading medication records…</p>
+        <ul id="medications-list" hidden></ul>
+        <button id="medications-more" class="more-button" type="button" data-resource-list="Medication" aria-controls="medications-list" aria-expanded="false" hidden>See more</button>
       </section>
 
       <section class="card" aria-labelledby="conditions-heading">
@@ -132,13 +180,6 @@
         <p id="conditions-status" class="status" role="status" aria-live="polite">Loading conditions…</p>
         <ul id="conditions-list" hidden></ul>
         <button id="conditions-more" class="more-button" type="button" data-condition-group="medical" aria-controls="conditions-list" aria-expanded="false" hidden>See more</button>
-      </section>
-
-      <section class="card" aria-labelledby="mental-health-conditions-heading">
-        <h2 id="mental-health-conditions-heading">Mental health diagnoses</h2>
-        <p id="mental-health-conditions-status" class="status" role="status" aria-live="polite">Loading mental health diagnoses…</p>
-        <ul id="mental-health-conditions-list" hidden></ul>
-        <button id="mental-health-conditions-more" class="more-button" type="button" data-condition-group="mental" aria-controls="mental-health-conditions-list" aria-expanded="false" hidden>See more</button>
       </section>
 
       <section class="card" aria-labelledby="allergies-heading">
@@ -161,12 +202,18 @@
         <button id="visits-more" class="more-button" type="button" aria-controls="visits-list" aria-expanded="false" hidden>See more</button>
       </section>
 
-      <section class="card" aria-labelledby="medication-reconciliation-heading">
-        <h2 id="medication-reconciliation-heading">Medication reconciliation</h2>
-        <p>Compare medications reported as taken with prescription orders. Differences should be reviewed with your care team.</p>
-        <p id="medications-status" class="status" role="status" aria-live="polite">Loading medication records…</p>
-        <ul id="medications-list" hidden></ul>
-        <button id="medications-more" class="more-button" type="button" data-resource-list="Medication" aria-controls="medications-list" aria-expanded="false" hidden>See more</button>
+      <section class="card" aria-labelledby="mental-health-conditions-heading">
+        <h2 id="mental-health-conditions-heading">Mental health diagnoses</h2>
+        <p id="mental-health-conditions-status" class="status" role="status" aria-live="polite">Loading mental health diagnoses…</p>
+        <ul id="mental-health-conditions-list" hidden></ul>
+        <button id="mental-health-conditions-more" class="more-button" type="button" data-condition-group="mental" aria-controls="mental-health-conditions-list" aria-expanded="false" hidden>See more</button>
+      </section>
+
+      <section class="card" aria-labelledby="social-history-heading">
+        <h2 id="social-history-heading">Social history</h2>
+        <p id="social-history-status" class="status" role="status" aria-live="polite">Loading social history…</p>
+        <ul id="social-history-list" hidden></ul>
+        <button id="social-history-more" class="more-button" type="button" aria-controls="social-history-list" aria-expanded="false" hidden>See more</button>
       </section>
 
       <section class="card" aria-labelledby="share-heading">
@@ -179,8 +226,6 @@
           <div id="share-qr" role="img" aria-label="QR code for the encrypted SMART Health Link"></div>
         </div>
       </section>
-
-      <p><a href="./" id="sign-out">Sign out</a></p>
     </div>
   </main>
 
