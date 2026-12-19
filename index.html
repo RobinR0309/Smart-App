@@ -236,7 +236,7 @@
         <h2 id="screening-heading">Mental health assessment scores</h2>
         <p id="screening-status" class="status" role="status" aria-live="polite">Loading screening scores…</p>
         <table id="screening-table" hidden>
-          <caption class="sr-only">Latest PHQ-9 and GAD-7 screening scores</caption>
+          <caption class="sr-only">Latest mental health assessment scores</caption>
           <thead><tr><th scope="col">Assessment</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
           <tbody>
             <tr><th scope="row">PHQ-9</th><td id="phq9-value"></td><td id="phq9-date"></td></tr>
@@ -244,7 +244,7 @@
           </tbody>
         </table>
         <details id="screening-history-details">
-          <summary>Screening score history</summary>
+          <summary>Mental health assessment history</summary>
           <p id="screening-observation-history-status" class="status" role="status" aria-live="polite">Loading screening score history…</p>
           <ul id="screening-observation-history-list" hidden></ul>
           <button id="screening-observation-history-more" class="more-button" type="button" aria-controls="screening-observation-history-list" aria-expanded="false" data-observation-history="screening" hidden>See more</button>
@@ -740,13 +740,15 @@
 
     // This reads resources of the expected type from a FHIR search bundle; the student should see only entries for the requested section.
     function readEntries(bundle, resourceType) {
-      if (Array.isArray(bundle)) {
-        return bundle.filter(function (resource) { return resource && resource.resourceType === resourceType; });
-      }
-      var entries = bundle && Array.isArray(bundle.entry) ? bundle.entry : [];
-      return entries.map(function (entry) { return entry && entry.resource; })
-        .filter(function (resource) { return resource && resource.resourceType === resourceType; });
+      var entries = Array.isArray(bundle) ? bundle
+        : bundle && Array.isArray(bundle.entry)
+          ? bundle.entry.map(function (entry) { return entry && entry.resource; }) : [];
+      return entries.filter(function (resource) {
+        return resource && resource.resourceType === resourceType &&
+          (resourceType !== "Observation" || !isPainSeverityObservation(resource));
+      });
     }
+
 
     // This maps a FHIR resource type to its visible section IDs; the student should see each section update independently.
     function sectionKey(resourceType) {
@@ -1191,17 +1193,32 @@
 
     // This requests the newest PHQ-9 and GAD-7 totals from this patient's Observations, reading score fields and effectiveDateTime or issued; the student should see each score or a no-matching-scores message.
     function showScreeningScores(observations) {
-      var assessments = [
-        { id: "phq9", code: "44261-6" },
-        { id: "gad7", code: "70274-6" }
-      ];
+      var assessments = mentalAssessmentDefinitions();
+      var table = document.getElementById("screening-table");
+      var body = table.querySelector("tbody");
+      body.querySelectorAll("[data-extra-assessment]").forEach(function (row) { row.remove(); });
       var found = false;
       assessments.forEach(function (assessment) {
         var observation = newest(observations.filter(function (item) {
-          return hasCode(item, assessment.code);
+          var match = mentalAssessmentFor(item);
+          return match && match.id === assessment.id;
         }));
         var valueNode = document.getElementById(assessment.id + "-value");
         var dateNode = document.getElementById(assessment.id + "-date");
+        if (!valueNode || !dateNode) {
+          if (!observation) { return; }
+          var row = document.createElement("tr");
+          row.setAttribute("data-extra-assessment", assessment.id);
+          var heading = document.createElement("th");
+          heading.scope = "row";
+          heading.textContent = assessment.label;
+          valueNode = document.createElement("td");
+          dateNode = document.createElement("td");
+          row.appendChild(heading);
+          row.appendChild(valueNode);
+          row.appendChild(dateNode);
+          body.appendChild(row);
+        }
         if (!observation) {
           valueNode.textContent = "Not recorded";
           dateNode.textContent = "Not recorded";
@@ -1213,11 +1230,11 @@
       });
       var status = document.getElementById("screening-status");
       if (!found) {
-        status.textContent = "This sandbox patient has no matching screening or assessment scores.";
+        status.textContent = "This sandbox patient has no matching mental health assessment scores.";
         return;
       }
       status.hidden = true;
-      document.getElementById("screening-table").hidden = false;
+      table.hidden = false;
     }
 
     // This reads the score from valueQuantity, valueInteger, valueDecimal, or valueString; the student should see the recorded total or "Not recorded".
@@ -1237,30 +1254,52 @@
       });
     }
 
-    // This identifies screening and assessment records from their codes, labels, or survey category; the student should see score history without tobacco-use history.
-    function isScreeningObservation(observation) {
-      var codings = observation && observation.code && Array.isArray(observation.code.coding)
-        ? observation.code.coding
-        : [];
-      var categories = observation && Array.isArray(observation.category) ? observation.category : [];
-      var labels = [observation && observation.code && observation.code.text]
-        .concat(codings.map(function (coding) { return coding && coding.display; }))
-        .concat(categories.map(function (category) {
-          var categoryCodings = category && Array.isArray(category.coding) ? category.coding : [];
-          return [category && category.text].concat(categoryCodings.map(function (coding) {
-            return coding && (coding.display || coding.code);
-          })).filter(Boolean).join(" ");
-        }))
-        .filter(Boolean).join(" ");
-      if (/\b(tobacco|smok(?:e|ing)|nicotine|cigarette|vaping?)\b/i.test(labels)) { return false; }
-      var surveyCategory = categories.some(function (category) {
-        return Array.isArray(category && category.coding) && category.coding.some(function (coding) {
-          return coding && coding.code === "survey";
-        });
+    // These are the mental health total scores shown in the table and history.
+    // Named assessments require a matching total-score label when no known code is present.
+    function mentalAssessmentDefinitions() {
+      return [
+        { id: "phq9", label: "PHQ-9", codes: ["44261-6"], names: ["phq 9", "phq9", "patient health questionnaire 9"] },
+        { id: "gad7", label: "GAD-7", codes: ["70274-6"], names: ["gad 7", "gad7", "generalized anxiety disorder 7"] },
+        { id: "phq2", label: "PHQ-2", codes: [], names: ["phq 2", "phq2", "patient health questionnaire 2"] },
+        { id: "pcl5", label: "PCL-5", codes: [], names: ["pcl 5", "pcl5", "ptsd checklist for dsm 5", "ptsd checklist dsm 5"] },
+        { id: "epds", label: "EPDS", codes: [], names: ["epds", "edinburgh postnatal depression scale", "edinburgh postpartum depression scale"] }
+      ];
+    }
+
+    // This excludes pain severity observations from the summary and shared record.
+    // It reads the observation code and its labels without changing the source record.
+    function isPainSeverityObservation(observation) {
+      if (hasCode(observation, "72514-3")) { return true; }
+      var code = observation && observation.code;
+      var labels = [code && code.text].concat(
+        code && Array.isArray(code.coding) ? code.coding.map(function (item) { return item && item.display; }) : []
+      );
+      return labels.some(function (label) {
+        return typeof label === "string" && /\bpain\b/i.test(label) &&
+          /\b(severity|intensity|score|rating|scale|level)\b/i.test(label);
       });
-      return hasAnyCode(observation, ["44261-6", "70274-6"]) ||
-        surveyCategory ||
-        /\b(screen(?:ing)?|assessment|questionnaire|phq-?9|gad-?7|score)\b/i.test(labels);
+    }
+
+    // This recognizes only named mental health totals, excluding individual questionnaire answers.
+    function mentalAssessmentFor(observation) {
+      if (!observation || isPainSeverityObservation(observation)) { return null; }
+      var code = observation.code || {};
+      var labels = [code.text].concat(
+        Array.isArray(code.coding) ? code.coding.map(function (item) { return item && item.display; }) : []
+      ).filter(function (label) { return typeof label === "string"; }).map(function (label) {
+        return label.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()
+          .replace(/\s+(total score|total|score)$/, "");
+      });
+      return mentalAssessmentDefinitions().filter(function (assessment) {
+        return hasAnyCode(observation, assessment.codes) || labels.some(function (label) {
+          return assessment.names.indexOf(label) !== -1;
+        });
+      })[0] || null;
+    }
+
+    // This keeps only recognized mental health assessment scores in the history.
+    function isScreeningObservation(observation) {
+      return Boolean(mentalAssessmentFor(observation));
     }
 
     // This checks whether an Observation uses any requested LOINC code; the student should see unrelated observations omitted.
