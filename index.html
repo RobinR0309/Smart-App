@@ -86,10 +86,10 @@
       main { width: min(100% - 1.25rem, 70rem); }
     }
     /* Visit history timeline */
-    #record > .card[aria-labelledby="visits-heading"] { grid-column: 1 / -1; }
-    .visit-subtitle { color: #486174; margin: -0.55rem 0 1.25rem; font-size: 0.95rem; }
+    #record > .card[aria-labelledby="visits-heading"] { grid-column: auto; }
+    .visit-subtitle { color: #486174; margin: -0.55rem 0 0.85rem; font-size: 0.95rem; }
     #record .visit-timeline { list-style: none; margin: 0; padding: 0 0 0 1rem; overflow: visible; }
-    #record .visit-timeline > li { position: relative; border-left: 2px solid #b4d2e5; padding: 0 0 1.35rem 1.4rem; margin: 0; }
+    #record .visit-timeline > li { position: relative; border-left: 2px solid #b4d2e5; padding: 0 0 0.85rem 1.1rem; margin: 0; }
     #record .visit-timeline > li:last-child { border-color: transparent; padding-bottom: 0.2rem; }
     #record .visit-timeline > li::before { content: ""; position: absolute; left: -0.45rem; top: 0.3rem; width: 0.8rem; height: 0.8rem; border-radius: 50%; background: #397da8; box-shadow: 0 0 0 3px #e6f2f9; }
     .visit-date { color: #486174; font-size: 0.85rem; font-weight: 650; }
@@ -198,7 +198,7 @@
         <p class="visit-subtitle">Recent healthcare encounters</p>
         <p id="visits-status" class="status" role="status" aria-live="polite">Loading visits…</p>
         <ol id="visits-list" class="visit-timeline" hidden></ol>
-        <button id="visits-more" class="more-button" type="button" aria-controls="visits-list" aria-expanded="false" hidden>See more visits</button>
+        <button id="visits-more" class="more-button" type="button" aria-controls="visits-list" aria-expanded="false" hidden>See more</button>
       </section>
 
       <section class="card" aria-labelledby="conditions-heading">
@@ -524,7 +524,7 @@
       list.hidden = false;
       status.hidden = true;
       button.hidden = sorted.length <= 10;
-      button.textContent = visitsExpanded ? "Show less" : "See more visits";
+      button.textContent = visitsExpanded ? "Show less" : "See more";
       button.setAttribute("aria-expanded", String(visitsExpanded));
     }
 
