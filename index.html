@@ -123,6 +123,26 @@
       #record .visit-timeline { padding-left: 0.5rem; }
       #record .visit-timeline > li { padding-left: 0.95rem; }
     }
+    /* Medical conditions use compact rows with a recorded date and status. */
+    #conditions-list { list-style: none; margin: 0; padding: 0; }
+    #conditions-list > li { margin: 0; padding: 0.65rem 0; border-top: 1px solid #d3e1ea; }
+    #conditions-list details { margin: 0; }
+    .condition-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(6rem, auto); gap: 0.5rem; align-items: center; }
+    #conditions-list summary { cursor: pointer; list-style: none; }
+    #conditions-list summary::-webkit-details-marker { display: none; }
+    #conditions-list summary .condition-name::after { content: " ⌄"; color: #175d8b; }
+    #conditions-list details[open] .condition-name::after { content: " ⌃"; }
+    .condition-name { color: #172b3b; font-weight: 650; overflow-wrap: anywhere; }
+    .condition-badge { justify-self: start; border-radius: 1rem; background: #e6f2f9; color: #174a70; padding: 0.15rem 0.65rem; font-size: 0.85rem; font-weight: 600; }
+    .condition-recorded { color: #486174; font-size: 0.85rem; }
+    .condition-recorded small { display: block; font-size: inherit; }
+    .condition-onset { margin: 0.5rem 0 0; padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: #f2f8fc; color: #314d60; }
+    #conditions-more { margin-bottom: 0; }
+    @media (max-width: 30rem) {
+      .condition-row { grid-template-columns: minmax(0, 1fr) auto; }
+      .condition-recorded { grid-column: 1 / -1; }
+      .condition-recorded small { display: inline; }
+    }
     /* Each column stacks its cards independently as histories expand. */
     .clinical-columns { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0.5rem; }
     .clinical-column { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
@@ -245,7 +265,7 @@
         </div>
         <div class="clinical-column">
       <section class="card" aria-labelledby="conditions-heading">
-        <h2 id="conditions-heading">Conditions</h2>
+        <h2 id="conditions-heading">Medical conditions</h2>
         <p id="conditions-status" class="status" role="status" aria-live="polite">Loading conditions…</p>
         <ul id="conditions-list" hidden></ul>
         <button id="conditions-more" class="more-button" type="button" data-condition-group="medical" aria-controls="conditions-list" aria-expanded="false" hidden>See more</button>
@@ -831,7 +851,11 @@
       var visibleResources = conditionGroupsExpanded[group] ? resources : resources.slice(0, CARD_PREVIEW_LIMIT);
       visibleResources.forEach(function (resource) {
         var item = document.createElement("li");
-        item.textContent = resourceSummary("Condition", resource);
+        if (group === "medical") {
+          item.appendChild(medicalConditionRow(resource));
+        } else {
+          item.textContent = resourceSummary("Condition", resource);
+        }
         list.appendChild(item);
       });
       status.hidden = true;
@@ -843,6 +867,46 @@
           ? "See more"
           : "See more");
       button.setAttribute("aria-expanded", String(conditionGroupsExpanded[group]));
+    }
+
+    // This shows the condition name, clinical status, and recorded date.
+    // Resolved conditions stay compact without onset or resolution details.
+    function medicalConditionRow(resource) {
+      var status = conceptStatus(resource.clinicalStatus) || "Status not recorded";
+      var codings = resource.clinicalStatus && Array.isArray(resource.clinicalStatus.coding)
+        ? resource.clinicalStatus.coding : [];
+      var resolved = status.toLowerCase() === "resolved" || codings.some(function (coding) {
+        return coding && String(coding.code || "").toLowerCase() === "resolved";
+      });
+      var row = document.createElement("div");
+      row.className = "condition-row";
+      var name = document.createElement("span");
+      name.className = "condition-name";
+      name.textContent = conceptText(resource.code) || "Condition not recorded";
+      var badge = document.createElement("span");
+      badge.className = "condition-badge";
+      badge.textContent = status;
+      var date = document.createElement("span");
+      date.className = "condition-recorded";
+      var label = document.createElement("small");
+      label.textContent = "Recorded";
+      date.appendChild(label);
+      date.appendChild(document.createTextNode(formatDate(resource.recordedDate)));
+      row.appendChild(name);
+      row.appendChild(badge);
+      row.appendChild(date);
+      if (resolved) { return row; }
+      var onset = resource.onsetDateTime || (resource.onsetPeriod && resource.onsetPeriod.start);
+      if (!onset) { return row; }
+      var details = document.createElement("details");
+      var summary = document.createElement("summary");
+      summary.appendChild(row);
+      details.appendChild(summary);
+      var onsetLine = document.createElement("p");
+      onsetLine.className = "condition-onset";
+      onsetLine.textContent = "Onset · " + formatDate(onset);
+      details.appendChild(onsetLine);
+      return details;
     }
 
     // This sorts the matching patient Observations newest first and shows the first five; the student can expand the card to see the remaining records.
