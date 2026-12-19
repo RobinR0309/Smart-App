@@ -154,6 +154,13 @@
         <button id="immunizations-more" class="more-button" type="button" data-resource-list="Immunization" aria-controls="immunizations-list" aria-expanded="false" hidden>See more</button>
       </section>
 
+      <section class="card" aria-labelledby="visits-heading">
+        <h2 id="visits-heading">Visit history</h2>
+        <p id="visits-status" class="status" role="status" aria-live="polite">Loading visits…</p>
+        <ul id="visits-list" hidden></ul>
+        <button id="visits-more" class="more-button" type="button" aria-controls="visits-list" aria-expanded="false" hidden>See more</button>
+      </section>
+
       <section class="card" aria-labelledby="medication-reconciliation-heading">
         <h2 id="medication-reconciliation-heading">Medication reconciliation</h2>
         <p>Compare medications reported as taken with prescription orders. Differences should be reviewed with your care team.</p>
@@ -202,6 +209,8 @@
     var conditionGroupsExpanded = { medical: false, mental: false };
     var resourceListsExpanded = { Immunization: false, Medication: false };
     var observationHistoryExpanded = { results: false, screening: false };
+    var visitRecords = [];
+    var visitsExpanded = false;
     var shareLoadFailed = false;
     pageStatus.hidden = false;
     document.getElementById("signed-out").hidden = true;
@@ -219,6 +228,7 @@
           loadResourceList(client, "AllergyIntolerance", patient.id);
           loadResourceList(client, "Immunization", patient.id);
           loadMedicationReconciliation(client, patient.id);
+          loadVisitHistory(client, patient.id);
         });
       })
       .catch(function (error) {
@@ -241,6 +251,10 @@
     document.getElementById("social-history-more").addEventListener("click", function () {
       socialHistoryExpanded = !socialHistoryExpanded;
       renderSocialHistory();
+    });
+    document.getElementById("visits-more").addEventListener("click", function () {
+      visitsExpanded = !visitsExpanded;
+      showVisitHistory();
     });
     document.querySelectorAll("[data-resource-list]").forEach(function (button) {
       button.addEventListener("click", function () {
@@ -366,6 +380,74 @@
         }
         markShareSectionLoaded(false);
       });
+    }
+
+    // This reads the signed-in patient's Encounter records and shows visits or a message if they are unavailable.
+    function loadVisitHistory(client, patientId) {
+      var query = "Encounter?patient=" + encodeURIComponent(patientId) + "&_count=100";
+      var timer;
+      var timeout = new Promise(function (_, reject) {
+        timer = setTimeout(function () { reject(new Error("Visit search timed out")); }, 30000);
+      });
+      Promise.race([client.request(query, { pageLimit: 50, flat: true }), timeout])
+        .then(function (result) {
+          visitRecords = readEntries(result, "Encounter");
+          showVisitHistory();
+        })
+        .catch(function () {
+          showErrorState("visits", "We couldn't load visit history. Please try again later.");
+        })
+        .finally(function () { clearTimeout(timer); });
+    }
+
+    // This displays the encounter period, type, status, reason, participant and location when recorded.
+    function showVisitHistory() {
+      var status = document.getElementById("visits-status");
+      var list = document.getElementById("visits-list");
+      var button = document.getElementById("visits-more");
+      var sorted = visitRecords.slice().sort(function (left, right) {
+        return visitTime(right) - visitTime(left);
+      });
+      list.textContent = "";
+      if (!sorted.length) {
+        status.hidden = false;
+        status.textContent = "No visits found for this sandbox patient.";
+        list.hidden = true;
+        button.hidden = true;
+        return;
+      }
+      (visitsExpanded ? sorted : sorted.slice(0, 10)).forEach(function (visit) {
+        var item = document.createElement("li");
+        var types = Array.isArray(visit.type) ? visit.type.map(conceptText).filter(Boolean).join(", ") : "";
+        var reasons = Array.isArray(visit.reasonCode) ? visit.reasonCode.map(conceptText).filter(Boolean).join(", ") : "";
+        var providers = Array.isArray(visit.participant) ? visit.participant.map(function (participant) {
+          return participant && participant.individual && participant.individual.display;
+        }).filter(Boolean).join(", ") : "";
+        var locations = Array.isArray(visit.location) ? visit.location.map(function (location) {
+          return location && location.location && location.location.display;
+        }).filter(Boolean).join(", ") : "";
+        var date = visit.period && (visit.period.start || visit.period.end);
+        item.textContent = joinParts([
+          formatDate(date), types || (visit.class && visit.class.display) || "Visit",
+          visit.status ? "Status: " + visit.status : "",
+          reasons ? "Reason: " + reasons : "",
+          providers ? "Participant: " + providers : "",
+          locations ? "Location: " + locations : ""
+        ]);
+        list.appendChild(item);
+      });
+      list.hidden = false;
+      status.hidden = true;
+      button.hidden = sorted.length <= 10;
+      button.textContent = visitsExpanded ? "Show less" : "See more";
+      button.setAttribute("aria-expanded", String(visitsExpanded));
+    }
+
+    // This reads the encounter period to put the most recent visits first.
+    function visitTime(visit) {
+      var date = visit.period && (visit.period.start || visit.period.end);
+      var time = date ? Date.parse(date) : NaN;
+      return Number.isNaN(time) ? -Infinity : time;
     }
 
     // This requests this patient's prescriptions and reported medication use; the student should see both sources or a clear error after 30 seconds.
