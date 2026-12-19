@@ -143,6 +143,27 @@
       .condition-recorded { grid-column: 1 / -1; }
       .condition-recorded small { display: inline; }
     }
+    /* Allergy details expand beneath the name, status, and criticality. */
+    #allergies-list { list-style: none; margin: 0; padding: 0; }
+    #allergies-list > li { margin: 0; padding: 0.65rem 0; border-top: 1px solid #d3e1ea; }
+    #allergies-list details { margin: 0; }
+    #allergies-list summary { cursor: pointer; list-style: none; }
+    #allergies-list summary::-webkit-details-marker { display: none; }
+    #allergies-list summary .allergen-name::after { content: " ⌄"; color: #175d8b; }
+    #allergies-list details[open] .allergen-name::after { content: " ⌃"; }
+    .allergy-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(5.5rem, auto); gap: 0.5rem; align-items: center; }
+    .allergen-name { color: #172b3b; font-weight: 650; overflow-wrap: anywhere; }
+    .allergy-badge { justify-self: start; border-radius: 1rem; background: #e6f2f9; color: #174a70; padding: 0.15rem 0.65rem; font-size: 0.85rem; font-weight: 600; }
+    .allergy-criticality { color: #486174; font-size: 0.85rem; }
+    .allergy-criticality small { display: block; font-size: inherit; }
+    .allergy-detail { margin: 0.5rem 0 0; padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: #f2f8fc; color: #314d60; overflow-wrap: anywhere; }
+    .allergy-detail p { margin: 0.2rem 0; }
+    #allergies-more { margin-bottom: 0; }
+    @media (max-width: 30rem) {
+      .allergy-row { grid-template-columns: minmax(0, 1fr) auto; }
+      .allergy-criticality { grid-column: 1 / -1; }
+      .allergy-criticality small { display: inline; }
+    }
     /* Immunizations show the vaccine, status, and date in compact rows. */
     #immunizations-list { list-style: none; margin: 0; padding: 0; }
     #immunizations-list > li { margin: 0; padding: 0.65rem 0; border-top: 1px solid #d3e1ea; }
@@ -269,7 +290,7 @@
       </section>
 
       <section class="card" aria-labelledby="allergies-heading">
-        <h2 id="allergies-heading">Allergy intolerances</h2>
+        <h2 id="allergies-heading">Allergies</h2>
         <p id="allergies-status" class="status" role="status" aria-live="polite">Loading allergy intolerances…</p>
         <ul id="allergies-list" hidden></ul>
         <button id="allergies-more" class="more-button" type="button" data-resource-list="AllergyIntolerance" aria-controls="allergies-list" aria-expanded="false" hidden>See more</button>
@@ -809,6 +830,8 @@
         var item = document.createElement("li");
         if (resourceType === "Immunization") {
           item.appendChild(immunizationRow(resource));
+        } else if (resourceType === "AllergyIntolerance") {
+          item.appendChild(allergyRow(resource));
         } else {
           item.textContent = resourceSummary(resourceType, resource);
         }
@@ -823,6 +846,7 @@
           : "Showing " + CARD_PREVIEW_LIMIT + " of " + resources.length + " medication records. Select See more to view the rest.";
       }
       var moreButtonId = {
+        AllergyIntolerance: "allergies-more",
         Immunization: "immunizations-more",
         MedicationRequest: "medications-more",
         MedicationStatement: "medication-statements-more"
@@ -835,6 +859,52 @@
           : "See more";
         moreButton.setAttribute("aria-expanded", String(resourceListsExpanded[resourceType]));
       }
+    }
+
+    // This shows the allergen, clinical status, and criticality.
+    // Recorded reactions, severity, date, and type appear when the row is expanded.
+    function allergyRow(resource) {
+      var row = document.createElement("div");
+      row.className = "allergy-row";
+      var name = document.createElement("span");
+      name.className = "allergen-name";
+      name.textContent = conceptText(resource.code) || "Allergy not recorded";
+      var badge = document.createElement("span");
+      badge.className = "allergy-badge";
+      badge.textContent = conceptStatus(resource.clinicalStatus) || "Status not recorded";
+      var criticality = document.createElement("span");
+      criticality.className = "allergy-criticality";
+      var label = document.createElement("small");
+      label.textContent = "Criticality";
+      criticality.appendChild(label);
+      criticality.appendChild(document.createTextNode(resource.criticality || "Not recorded"));
+      row.appendChild(name);
+      row.appendChild(badge);
+      row.appendChild(criticality);
+      var body = document.createElement("div");
+      body.className = "allergy-detail";
+      // This adds a recorded detail to the expanded allergy row.
+      function addDetail(label, value) {
+        if (!value) { return; }
+        var line = document.createElement("p");
+        line.textContent = label + " · " + value;
+        body.appendChild(line);
+      }
+      (Array.isArray(resource.reaction) ? resource.reaction : []).forEach(function (reaction) {
+        if (!reaction) { return; }
+        var manifestations = Array.isArray(reaction.manifestation) ? reaction.manifestation : [];
+        addDetail("Reaction", manifestations.map(conceptText).filter(Boolean).join(", "));
+        addDetail("Severity", reaction.severity);
+      });
+      if (resource.recordedDate) { addDetail("Recorded", formatDate(resource.recordedDate)); }
+      if (resource.type) { addDetail("Type", resource.type); }
+      if (!body.children.length) { return row; }
+      var details = document.createElement("details");
+      var summary = document.createElement("summary");
+      summary.appendChild(row);
+      details.appendChild(summary);
+      details.appendChild(body);
+      return details;
     }
 
     // This displays the vaccine name, status, and occurrence date.
