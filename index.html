@@ -62,7 +62,7 @@
     h1 { color: #172b3b; letter-spacing: -0.035em; }
     h2 { color: #174a70; letter-spacing: -0.02em; }
     #record { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0.5rem; }
-    #record > .card { min-width: 0; margin: 0; border: 1px solid #c5d8e5; border-radius: 0.85rem; background: #fff; box-shadow: 0 2px 5px #174a7010; }
+    #record .card { min-width: 0; margin: 0; border: 1px solid #c5d8e5; border-radius: 0.85rem; background: #fff; box-shadow: 0 2px 5px #174a7010; }
     #record > .card[aria-labelledby="identity-heading"],
     #record > .card[aria-labelledby="medication-reconciliation-heading"],
     #record > .card[aria-labelledby="share-heading"],
@@ -82,7 +82,7 @@
       #record > .card[aria-labelledby="identity-heading"] dl { grid-template-columns: minmax(5.5rem, 0.4fr) 1fr; gap: 0.35rem 0.75rem; }
       #record > .card[aria-labelledby="identity-heading"] dt,
       #record > .card[aria-labelledby="identity-heading"] dd { grid-row: auto; }
-      #record > .card { padding: 1rem; }
+      #record .card { padding: 1rem; }
       main { width: min(100% - 1.25rem, 70rem); }
     }
     /* Visit history timeline */
@@ -102,6 +102,12 @@
     @media (max-width: 30rem) {
       #record .visit-timeline { padding-left: 0.5rem; }
       #record .visit-timeline > li { padding-left: 0.95rem; }
+    }
+    /* Each column stacks its cards independently as histories expand. */
+    .clinical-columns { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0.5rem; }
+    .clinical-column { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+    @media (max-width: 44rem) {
+      .clinical-columns { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -193,19 +199,14 @@
         <button id="medications-more" class="more-button" type="button" data-resource-list="Medication" aria-controls="medications-list" aria-expanded="false" hidden>See more</button>
       </section>
 
+      <div class="clinical-columns">
+        <div class="clinical-column">
       <section class="card" aria-labelledby="visits-heading">
         <h2 id="visits-heading">Visit history</h2>
         <p class="visit-subtitle">Recent healthcare encounters</p>
         <p id="visits-status" class="status" role="status" aria-live="polite">Loading visits…</p>
         <ol id="visits-list" class="visit-timeline" hidden></ol>
         <button id="visits-more" class="more-button" type="button" aria-controls="visits-list" aria-expanded="false" hidden>See more</button>
-      </section>
-
-      <section class="card" aria-labelledby="conditions-heading">
-        <h2 id="conditions-heading">Conditions</h2>
-        <p id="conditions-status" class="status" role="status" aria-live="polite">Loading conditions…</p>
-        <ul id="conditions-list" hidden></ul>
-        <button id="conditions-more" class="more-button" type="button" data-condition-group="medical" aria-controls="conditions-list" aria-expanded="false" hidden>See more</button>
       </section>
 
       <section class="card" aria-labelledby="allergies-heading">
@@ -215,18 +216,26 @@
         <button id="allergies-more" class="more-button" type="button" data-resource-list="AllergyIntolerance" aria-controls="allergies-list" aria-expanded="false" hidden>See more</button>
       </section>
 
-      <section class="card" aria-labelledby="immunizations-heading">
-        <h2 id="immunizations-heading">Immunizations</h2>
-        <p id="immunizations-status" class="status" role="status" aria-live="polite">Loading immunizations…</p>
-        <ul id="immunizations-list" hidden></ul>
-        <button id="immunizations-more" class="more-button" type="button" data-resource-list="Immunization" aria-controls="immunizations-list" aria-expanded="false" hidden>See more</button>
-      </section>
-
       <section class="card" aria-labelledby="mental-health-conditions-heading">
         <h2 id="mental-health-conditions-heading">Mental health diagnoses</h2>
         <p id="mental-health-conditions-status" class="status" role="status" aria-live="polite">Loading mental health diagnoses…</p>
         <ul id="mental-health-conditions-list" hidden></ul>
         <button id="mental-health-conditions-more" class="more-button" type="button" data-condition-group="mental" aria-controls="mental-health-conditions-list" aria-expanded="false" hidden>See more</button>
+      </section>
+        </div>
+        <div class="clinical-column">
+      <section class="card" aria-labelledby="conditions-heading">
+        <h2 id="conditions-heading">Conditions</h2>
+        <p id="conditions-status" class="status" role="status" aria-live="polite">Loading conditions…</p>
+        <ul id="conditions-list" hidden></ul>
+        <button id="conditions-more" class="more-button" type="button" data-condition-group="medical" aria-controls="conditions-list" aria-expanded="false" hidden>See more</button>
+      </section>
+
+      <section class="card" aria-labelledby="immunizations-heading">
+        <h2 id="immunizations-heading">Immunizations</h2>
+        <p id="immunizations-status" class="status" role="status" aria-live="polite">Loading immunizations…</p>
+        <ul id="immunizations-list" hidden></ul>
+        <button id="immunizations-more" class="more-button" type="button" data-resource-list="Immunization" aria-controls="immunizations-list" aria-expanded="false" hidden>See more</button>
       </section>
 
       <section class="card" aria-labelledby="social-history-heading">
@@ -235,6 +244,8 @@
         <ul id="social-history-list" hidden></ul>
         <button id="social-history-more" class="more-button" type="button" aria-controls="social-history-list" aria-expanded="false" hidden>See more</button>
       </section>
+        </div>
+      </div>
 
       <section class="card" aria-labelledby="share-heading">
         <h2 id="share-heading">Share your summary</h2>
