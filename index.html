@@ -439,10 +439,10 @@
         if (key === "results") {
           renderObservationHistory(key, observations.filter(function (item) {
             return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"]);
-          }), "No results found");
+          }), "No recent result records found.");
         } else {
           renderObservationHistory(key, observations.filter(isScreeningObservation),
-            "No results found");
+            "No mental health assessment score records found.");
         }
       });
     });
@@ -470,9 +470,9 @@
         showScreeningScores(summaryData.Observation);
         renderObservationHistory("results", summaryData.Observation.filter(function (item) {
           return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"]);
-        }), "No results found");
+        }), "No recent result records found.");
         renderObservationHistory("screening", summaryData.Observation.filter(isScreeningObservation),
-          "No results found");
+          "No mental health assessment score records found.");
         markShareSectionLoaded(true);
       }).catch(function () {
         showErrorState("observations", "We couldn't load recent results. Other summary sections are still available.");
@@ -568,7 +568,7 @@
       list.textContent = "";
       if (!sorted.length) {
         status.hidden = false;
-        status.textContent = "No results found";
+        status.textContent = "No visit records found.";
         list.hidden = true;
         button.hidden = true;
         return;
@@ -704,7 +704,7 @@
         list.hidden = true;
         button.hidden = true;
         status.hidden = false;
-        status.textContent = "No results found";
+        status.textContent = "No medication reconciliation records found.";
         return;
       }
       var visible = resourceListsExpanded.Medication ? records : records.slice(0, CARD_PREVIEW_LIMIT);
@@ -795,7 +795,7 @@
           }),
           "conditions-status",
           "conditions-list",
-          "No results found",
+          "No medical condition records found.",
           "medical",
           "conditions-more"
         );
@@ -803,14 +803,14 @@
           resources.filter(function (resource) { return isPsychologicalCondition(resource); }),
           "mental-health-conditions-status",
           "mental-health-conditions-list",
-          "No results found",
+          "No mental health diagnosis records found.",
           "mental",
           "mental-health-conditions-more"
         );
         return;
       }
       if (!resources.length) {
-        status.textContent = "No results found";
+        status.textContent = "No " + emptyLabel(resourceType) + " records found.";
         var emptyMoreButtonId = {
           AllergyIntolerance: "allergies-more",
           Immunization: "immunizations-more",
@@ -945,7 +945,7 @@
     function emptyLabel(resourceType) {
       return {
         Condition: "medical condition",
-        AllergyIntolerance: "allergy intolerance",
+        AllergyIntolerance: "allergy",
         Immunization: "immunization",
         Medication: "medication",
         MedicationRequest: "medication request",
@@ -1110,7 +1110,7 @@
       } else if (socialHistoryObservationFailed || socialHistoryConditionFailed) {
         status.textContent = "We couldn't check all social history records. Other summary sections are still available.";
       } else {
-        status.textContent = "No results found";
+        status.textContent = "No social history records found.";
       }
     }
 
@@ -1231,7 +1231,7 @@
       var matching = observations.filter(function (item) { return hasAnyCode(item, wanted); });
       var status = document.getElementById("observations-status");
       if (!matching.length) {
-        status.textContent = "No results found";
+        status.textContent = "No recent result records found.";
         return;
       }
       status.hidden = true;
@@ -1297,7 +1297,7 @@
       });
       var status = document.getElementById("screening-status");
       if (!found) {
-        status.textContent = "No results found";
+        status.textContent = "No mental health assessment score records found.";
         return;
       }
       status.hidden = true;
