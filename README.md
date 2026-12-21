@@ -142,18 +142,6 @@ The digital summary can reduce repeated entry of the same health information whe
 | `.nojekyll` | Supports GitHub Pages publishing |
 | `README.md` | Documents the project |
 
-## Testing checklist
-
-- [ ] Sign in with a synthetic patient and confirm demographics appear.
-- [ ] Check recent results, units, dates, and missing values.
-- [ ] Expand mental health assessments and diagnoses.
-- [ ] Review medication reconciliation, visits, allergies, and immunizations.
-- [ ] Expand social history and use **See more** where available.
-- [ ] Check a patient with missing records and confirm other cards still display.
-- [ ] Test the layout on a phone-width screen.
-- [ ] Create a health link and open its QR code with a compatible viewer.
-- [ ] Sign out and confirm the signed-out page appears.
-
 ## Publishing your own copy
 
 1. Fork the repository.
