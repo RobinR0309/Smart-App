@@ -123,6 +123,23 @@
       #record .visit-timeline { padding-left: 0.5rem; }
       #record .visit-timeline > li { padding-left: 0.95rem; }
     }
+    /* Each result expands to show its own dated readings. */
+    #result-history-groups details, .result-history-summary { margin: 0; padding: 0.7rem 0; border-top: 1px solid #d3e1ea; }
+    #result-history-groups summary, .result-history-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.5rem; }
+    #result-history-groups summary { cursor: pointer; list-style: none; }
+    #result-history-groups summary::-webkit-details-marker { display: none; }
+    #result-history-groups summary .result-name::after { content: " ⌄"; color: #175d8b; }
+    #result-history-groups details[open] .result-name::after { content: " ⌃"; }
+    .result-name { color: #172b3b; font-weight: 650; }
+    .result-value { background: #e6f2f9; color: #174a70; border-radius: 1rem; padding: 0.15rem 0.65rem; font-weight: 650; }
+    .result-date { color: #486174; font-size: 0.85rem; }
+    .result-history { margin-top: 0.65rem; padding: 0.5rem; background: #f2f8fc; border-radius: 0.5rem; }
+    .result-history th, .result-history td { padding: 0.35rem; overflow-wrap: anywhere; }
+    .result-history .more-button { margin-bottom: 0; }
+    @media (max-width: 30rem) {
+      #result-history-groups summary, .result-history-summary { grid-template-columns: minmax(0, 1fr) auto; }
+      .result-date { grid-column: 1 / -1; }
+    }
     /* Each assessment expands to show its own dated score history. */
     #assessment-history-groups details { margin: 0; padding: 0.7rem 0; border-top: 1px solid #d3e1ea; }
     #assessment-history-groups summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.5rem; cursor: pointer; list-style: none; }
@@ -249,25 +266,10 @@
         <a href="#conditions-heading">Care</a>
       </nav>
       <section class="card" aria-labelledby="results-heading">
-        <h2 id="results-heading">Recent results</h2>
+        <h2 id="results-heading">Recent result history</h2>
         <p id="observations-status" class="status" role="status" aria-live="polite">Loading results…</p>
         <p id="observations-error" class="status error" role="alert" hidden></p>
-        <table id="observations-table" hidden>
-          <caption class="sr-only">Height, blood pressure, HDL, and LDL observations</caption>
-          <thead><tr><th scope="col">Result</th><th scope="col">Value</th><th scope="col">Date</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Height</th><td id="height-value"></td><td id="height-date"></td></tr>
-            <tr><th scope="row">Blood pressure</th><td id="blood-pressure-value"></td><td id="blood-pressure-date"></td></tr>
-            <tr><th scope="row">HDL</th><td id="hdl-value"></td><td id="hdl-date"></td></tr>
-            <tr><th scope="row">LDL</th><td id="ldl-value"></td><td id="ldl-date"></td></tr>
-          </tbody>
-        </table>
-        <details id="results-history-details">
-          <summary>Recent result history</summary>
-          <p id="results-observation-history-status" class="status" role="status" aria-live="polite">Loading result history…</p>
-          <ul id="results-observation-history-list" hidden></ul>
-          <button id="results-observation-history-more" class="more-button" type="button" aria-controls="results-observation-history-list" aria-expanded="false" data-observation-history="results" hidden>See more</button>
-        </details>
+        <div id="result-history-groups" hidden></div>
       </section>
 
       <section class="card" aria-labelledby="screening-heading">
@@ -369,7 +371,6 @@
     var conditionGroupsExpanded = { medical: false, mental: false };
     var CARD_PREVIEW_LIMIT = 5;
     var resourceListsExpanded = { Immunization: false, AllergyIntolerance: false, Medication: false };
-    var observationHistoryExpanded = { results: false, screening: false };
     var visitRecords = [];
     var visitsExpanded = false;
     var shareLoadFailed = false;
@@ -435,19 +436,6 @@
         showResourceList("Condition", summaryData.Condition);
       });
     });
-    document.querySelectorAll("[data-observation-history]").forEach(function (button) {
-      button.addEventListener("click", function () {
-        var key = button.getAttribute("data-observation-history");
-        observationHistoryExpanded[key] = !observationHistoryExpanded[key];
-        var observations = summaryData.Observation || [];
-        if (key === "results") {
-          renderObservationHistory(key, observations.filter(function (item) {
-            return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"]);
-          }), "No recent result records found.");
-        }
-      });
-    });
-
     // This reads Patient name, gender, and birthDate fields; the student should see the patient's identity at the top of the summary.
     function showPatient(patient) {
       pageStatus.hidden = true;
@@ -469,14 +457,10 @@
         );
         showObservations(summaryData.Observation);
         showScreeningScores(summaryData.Observation);
-        renderObservationHistory("results", summaryData.Observation.filter(function (item) {
-          return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"]);
-        }), "No recent result records found.");
         markShareSectionLoaded(true);
       }).catch(function () {
         showErrorState("observations", "We couldn't load recent results. Other summary sections are still available.");
         document.getElementById("screening-status").textContent = "We couldn't load screening scores. Other summary sections are still available.";
-        document.getElementById("results-observation-history-status").textContent = "We couldn't load these observations.";
         markShareSectionLoaded(false);
       });
     }
@@ -1036,37 +1020,6 @@
       return details;
     }
 
-    // This sorts the matching patient Observations newest first and shows the first five; the student can expand the card to see the remaining records.
-    function renderObservationHistory(key, observations, emptyMessage) {
-      var status = document.getElementById(key + "-observation-history-status");
-      var list = document.getElementById(key + "-observation-history-list");
-      var button = document.getElementById(key + "-observation-history-more");
-      observations = observations.slice().sort(function (left, right) {
-        return observationTime(right) - observationTime(left);
-      });
-      list.textContent = "";
-      if (!observations.length) {
-        status.hidden = false;
-        status.textContent = emptyMessage;
-        list.hidden = true;
-        button.hidden = true;
-        return;
-      }
-      var visible = observationHistoryExpanded[key] ? observations : observations.slice(0, CARD_PREVIEW_LIMIT);
-      visible.forEach(function (observation) {
-        var item = document.createElement("li");
-        item.textContent = observationSummary(observation);
-        list.appendChild(item);
-      });
-      status.hidden = true;
-      list.hidden = false;
-      button.hidden = observations.length <= CARD_PREVIEW_LIMIT;
-      button.textContent = observationHistoryExpanded[key]
-        ? "Show less"
-        : "See more";
-      button.setAttribute("aria-expanded", String(observationHistoryExpanded[key]));
-    }
-
     // This combines social-history Observations with employment records the sandbox misfiled as Conditions; the student should see social information outside the medical Conditions list.
     function renderSocialHistory() {
       var status = document.getElementById("social-history-status");
@@ -1223,37 +1176,167 @@
       error.textContent = message;
     }
 
-    // This selects only requested Observation codes and their result fields; the student should see one latest value for each result row.
+    // This groups the requested result codes and shows each latest value with an expandable dated history.
     function showObservations(observations) {
-      var wanted = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
-      var matching = observations.filter(function (item) { return hasAnyCode(item, wanted); });
+      var groups = document.getElementById("result-history-groups");
       var status = document.getElementById("observations-status");
-      if (!matching.length) {
+      groups.textContent = "";
+      var definitions = [
+        { label: "Height", code: "8302-2" },
+        { label: "Blood pressure", code: "85354-9" },
+        { label: "HDL", code: "2085-9" },
+        { label: "LDL", code: "13457-7" }
+      ];
+      var rowsByGroup = definitions.map(function (definition) {
+        if (definition.code === "85354-9") { return bloodPressureHistory(observations); }
+        return observations.filter(function (item) { return hasCode(item, definition.code); })
+          .map(function (item) {
+            return { date: observationDate(item), value: formatQuantity(item.valueQuantity), time: observationTime(item) };
+          });
+      });
+      if (!rowsByGroup.some(function (rows) { return rows.length; })) {
+        status.hidden = false;
         status.textContent = "No recent result records found.";
+        groups.hidden = true;
         return;
       }
+      definitions.forEach(function (definition, index) {
+        var rows = rowsByGroup[index].sort(function (left, right) { return right.time - left.time; });
+        groups.appendChild(resultHistoryGroup(definition.label, rows));
+      });
       status.hidden = true;
-      document.getElementById("observations-table").hidden = false;
-      var height = newest(matching.filter(function (item) { return hasCode(item, "8302-2"); }));
-      var hdl = newest(matching.filter(function (item) { return hasCode(item, "2085-9"); }));
-      var ldl = newest(matching.filter(function (item) { return hasCode(item, "13457-7"); }));
-      setResult("height", height && height.valueQuantity, observationDate(height));
-      setResult("hdl", hdl && hdl.valueQuantity, observationDate(hdl));
-      setResult("ldl", ldl && ldl.valueQuantity, observationDate(ldl));
+      groups.hidden = false;
+    }
 
-      var panels = matching.filter(function (item) { return hasCode(item, "85354-9"); });
-      var systolicPanel = newest(panels.filter(function (item) { return componentQuantity(item, "8480-6"); }));
-      var diastolicPanel = newest(panels.filter(function (item) { return componentQuantity(item, "8462-4"); }));
-      var systolicSeparate = newest(matching.filter(function (item) { return hasCode(item, "8480-6"); }));
-      var diastolicSeparate = newest(matching.filter(function (item) { return hasCode(item, "8462-4"); }));
-      var systolicSource = systolicPanel || systolicSeparate;
-      var diastolicSource = diastolicPanel || diastolicSeparate;
-      var systolic = systolicPanel ? componentQuantity(systolicPanel, "8480-6") : systolicSeparate && systolicSeparate.valueQuantity;
-      var diastolic = diastolicPanel ? componentQuantity(diastolicPanel, "8462-4") : diastolicSeparate && diastolicSeparate.valueQuantity;
-      document.getElementById("blood-pressure-value").textContent =
-        systolic || diastolic ? formatQuantity(systolic) + " / " + formatQuantity(diastolic) : "Not recorded";
-      document.getElementById("blood-pressure-date").textContent =
-        formatDate(latestDate([systolicSource, diastolicSource]));
+    // This reads blood-pressure panel components and separate readings.
+    // Separate readings are paired only when a unique systolic and diastolic share an effective timestamp.
+    function bloodPressureHistory(observations) {
+      var rows = [];
+      var separate = [];
+      observations.forEach(function (item) {
+        if (hasCode(item, "85354-9")) {
+          var systolic = componentQuantity(item, "8480-6");
+          var diastolic = componentQuantity(item, "8462-4");
+          rows.push({ date: observationDate(item), time: observationTime(item),
+            value: bloodPressureText(systolic, diastolic) });
+        } else if (hasCode(item, "8480-6") || hasCode(item, "8462-4")) {
+          separate.push(item);
+        }
+      });
+      var used = [];
+      separate.forEach(function (item) {
+        if (used.indexOf(item) !== -1) { return; }
+        var stamp = item.effectiveDateTime;
+        var same = stamp && stamp.indexOf("T") !== -1
+          ? separate.filter(function (other) { return other.effectiveDateTime === stamp; }) : [item];
+        var systolic = same.filter(function (other) { return hasCode(other, "8480-6"); });
+        var diastolic = same.filter(function (other) { return hasCode(other, "8462-4"); });
+        var paired = systolic.length === 1 && diastolic.length === 1 && systolic[0] !== diastolic[0];
+        if (paired) {
+          used.push(systolic[0], diastolic[0]);
+          rows.push({ date: observationDate(item), time: observationTime(item),
+            value: bloodPressureText(systolic[0].valueQuantity, diastolic[0].valueQuantity) });
+        } else {
+          used.push(item);
+          var label = hasCode(item, "8480-6") ? "Systolic" : "Diastolic";
+          rows.push({ date: observationDate(item), time: observationTime(item),
+            value: label + ": " + formatQuantity(item.valueQuantity) });
+        }
+      });
+      return rows;
+    }
+
+    // This keeps the recorded units with each blood-pressure value.
+    function bloodPressureText(systolic, diastolic) {
+      if (!systolic && !diastolic) { return "Not recorded"; }
+      var systolicUnit = systolic && (systolic.unit || systolic.code || "");
+      var diastolicUnit = diastolic && (diastolic.unit || diastolic.code || "");
+      if (systolic && diastolic && systolicUnit === diastolicUnit &&
+          systolic.value !== undefined && systolic.value !== null &&
+          diastolic.value !== undefined && diastolic.value !== null) {
+        return String(systolic.value) + "/" + String(diastolic.value) + (systolicUnit ? " " + systolicUnit : "");
+      }
+      return "Systolic: " + formatQuantity(systolic) + " / Diastolic: " + formatQuantity(diastolic);
+    }
+
+    // This shows one latest value and date, with its five newest readings expandable below.
+    function resultHistoryGroup(label, rows) {
+      var details = document.createElement("details");
+      var summary = document.createElement("summary");
+      var name = document.createElement("span");
+      name.className = "result-name";
+      name.textContent = label;
+      var value = document.createElement("span");
+      value.className = "result-value";
+      value.textContent = rows.length ? rows[0].value : "Not recorded";
+      value.setAttribute("aria-label", "Latest value: " + value.textContent);
+      var date = document.createElement("span");
+      date.className = "result-date";
+      date.textContent = rows.length ? formatDate(rows[0].date) : "Not recorded";
+      date.setAttribute("aria-label", "Date: " + date.textContent);
+      summary.appendChild(name);
+      summary.appendChild(value);
+      summary.appendChild(date);
+      if (!rows.length) {
+        var empty = document.createElement("div");
+        empty.className = "result-history-summary";
+        empty.appendChild(name);
+        empty.appendChild(value);
+        empty.appendChild(date);
+        return empty;
+      }
+      details.appendChild(summary);
+      var history = document.createElement("div");
+      history.className = "result-history";
+      var table = document.createElement("table");
+      var caption = document.createElement("caption");
+      caption.className = "sr-only";
+      caption.textContent = label + " history";
+      table.appendChild(caption);
+      var head = document.createElement("thead");
+      var heading = document.createElement("tr");
+      ["Date", label].forEach(function (text) {
+        var cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = text;
+        heading.appendChild(cell);
+      });
+      head.appendChild(heading);
+      table.appendChild(head);
+      var body = document.createElement("tbody");
+      var extra = [];
+      rows.forEach(function (reading, index) {
+        var row = document.createElement("tr");
+        var dateCell = document.createElement("td");
+        dateCell.textContent = formatDate(reading.date);
+        var valueCell = document.createElement("td");
+        valueCell.textContent = reading.value;
+        row.appendChild(dateCell);
+        row.appendChild(valueCell);
+        if (index >= CARD_PREVIEW_LIMIT) {
+          row.hidden = true;
+          extra.push(row);
+        }
+        body.appendChild(row);
+      });
+      table.appendChild(body);
+      history.appendChild(table);
+      if (extra.length) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "more-button";
+        button.textContent = "See more";
+        button.setAttribute("aria-expanded", "false");
+        button.addEventListener("click", function () {
+          var expanded = button.getAttribute("aria-expanded") === "true";
+          extra.forEach(function (row) { row.hidden = expanded; });
+          button.setAttribute("aria-expanded", String(!expanded));
+          button.textContent = expanded ? "See more" : "Show less";
+        });
+        history.appendChild(button);
+      }
+      details.appendChild(history);
+      return details;
     }
 
     // This requests the newest PHQ-9 and GAD-7 totals from this patient's Observations, reading score fields and effectiveDateTime or issued; the student should see each score or a no-matching-scores message.
