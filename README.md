@@ -156,6 +156,14 @@ allergies, conditions, or medications.
 Clinical values remain unchanged in the source records.
 Display formatting is applied in the dashboard.
 
+### Known limitations
+
+- Sandbox patients may have incomplete clinical records.
+- Available information varies between synthetic patients.
+- Medication reconciliation depends on available records.
+- Shared summaries depend on the demonstration service.
+- The app is intended for educational demonstration.
+
 ## Requirement 5: Responsible development
 
 **Synthetic data:** the demonstration uses the SMART Health IT
@@ -250,14 +258,6 @@ together for sharing through a compatible viewer.
 - [ ] The dashboard remains usable on mobile.
 - [ ] The QR code opens the shared sandbox summary.
 - [ ] Sign out returns to the signed-out view.
-
-## Known limitations
-
-- Sandbox patients may have incomplete clinical records.
-- Available information varies between synthetic patients.
-- Medication reconciliation depends on available records.
-- Shared summaries depend on the demonstration service.
-- The app is intended for educational demonstration.
 
 ## Publishing your own copy
 
