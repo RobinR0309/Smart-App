@@ -1281,7 +1281,7 @@
         if (definition.code === "85354-9") { return bloodPressureHistory(observations); }
         return observations.filter(function (item) { return hasCode(item, definition.code); })
           .map(function (item) {
-            return { date: observationDate(item), value: formatQuantity(item.valueQuantity), time: observationTime(item) };
+            return { date: observationDate(item), value: formatResultQuantity(item.valueQuantity), time: observationTime(item) };
           });
       });
       if (!rowsByGroup.some(function (rows) { return rows.length; })) {
@@ -1330,10 +1330,22 @@
           used.push(item);
           var label = hasCode(item, "8480-6") ? "Systolic" : "Diastolic";
           rows.push({ date: observationDate(item), time: observationTime(item),
-            value: label + ": " + formatQuantity(item.valueQuantity) });
+            value: label + ": " + formatResultQuantity(item.valueQuantity) });
         }
       });
       return rows;
+    }
+
+    // This rounds recent result numbers for display without changing the recorded value.
+    function formatResultNumber(value) {
+      return typeof value === "number" && Number.isFinite(value) ? value.toFixed(1) : String(value);
+    }
+
+    // This displays a recent result with one decimal place and its recorded unit.
+    function formatResultQuantity(quantity) {
+      if (!quantity || quantity.value === undefined || quantity.value === null) { return "Not recorded"; }
+      var unit = quantity.unit || quantity.code || "";
+      return formatResultNumber(quantity.value) + (unit ? " " + unit : "");
     }
 
     // This keeps the recorded units with each blood-pressure value.
@@ -1344,9 +1356,9 @@
       if (systolic && diastolic && systolicUnit === diastolicUnit &&
           systolic.value !== undefined && systolic.value !== null &&
           diastolic.value !== undefined && diastolic.value !== null) {
-        return String(systolic.value) + "/" + String(diastolic.value) + (systolicUnit ? " " + systolicUnit : "");
+        return formatResultNumber(systolic.value) + "/" + formatResultNumber(diastolic.value) + (systolicUnit ? " " + systolicUnit : "");
       }
-      return "Systolic: " + formatQuantity(systolic) + " / Diastolic: " + formatQuantity(diastolic);
+      return "Systolic: " + formatResultQuantity(systolic) + " / Diastolic: " + formatResultQuantity(diastolic);
     }
 
     // This shows one latest value and date, with its five newest readings expandable below.
