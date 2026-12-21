@@ -105,6 +105,24 @@
       #record .card { padding: 1rem; }
       main { width: min(100% - 1.25rem, 70rem); }
     }
+    /* Social history expands by category to show dated entries. */
+    #social-history-list { list-style: none; padding: 0; margin: 0; }
+    #social-history-list details { margin: 0; padding: 0.7rem 0; border-top: 1px solid #d3e1ea; }
+    #social-history-list summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.5rem; align-items: center; cursor: pointer; list-style: none; }
+    #social-history-list summary::-webkit-details-marker { display: none; }
+    #social-history-list summary .social-name::after { content: " ⌄"; color: #175d8b; }
+    #social-history-list details[open] .social-name::after { content: " ⌃"; }
+    .social-name { font-weight: 650; }
+    .social-value { background: #e6f2f9; color: #174a70; border-radius: 1rem; padding: 0.15rem 0.65rem; overflow-wrap: anywhere; }
+    .social-date { color: #486174; font-size: 0.85rem; }
+    .social-history-entries { margin-top: 0.65rem; padding: 0.5rem; background: #f2f8fc; border-radius: 0.5rem; }
+    .social-history-entries table { width: 100%; font-size: 0.9rem; }
+    .social-history-entries th, .social-history-entries td { text-align: left; padding: 0.35rem; overflow-wrap: anywhere; }
+    .social-history-entries .more-button { margin-bottom: 0; }
+    @media (max-width: 540px) {
+      #social-history-list summary { grid-template-columns: minmax(0, 1fr) auto; }
+      #social-history-list .social-date { grid-column: 1 / -1; }
+    }
     /* Visit history timeline */
     #record > .card[aria-labelledby="visits-heading"] { grid-column: auto; }
     .visit-subtitle { color: #486174; margin: -0.55rem 0 0.85rem; font-size: 0.95rem; }
@@ -328,7 +346,6 @@
         <h2 id="social-history-heading">Social history</h2>
         <p id="social-history-status" class="status" role="status" aria-live="polite">Loading social history…</p>
         <ul id="social-history-list" hidden></ul>
-        <button id="social-history-more" class="more-button" type="button" aria-controls="social-history-list" aria-expanded="false" hidden>See more</button>
       </section>
         </div>
       </div>
@@ -367,7 +384,6 @@
     var socialHistoryConditionLoaded = false;
     var socialHistoryObservationFailed = false;
     var socialHistoryConditionFailed = false;
-    var socialHistoryExpanded = false;
     var conditionGroupsExpanded = { medical: false, mental: false };
     var CARD_PREVIEW_LIMIT = 5;
     var resourceListsExpanded = { Immunization: false, AllergyIntolerance: false, Medication: false };
@@ -410,10 +426,6 @@
 
     // This starts local IPS creation and encrypted upload only after the patient chooses to share; the student should see a short link and QR code.
     document.getElementById("create-share-link").addEventListener("click", createHealthLink);
-    document.getElementById("social-history-more").addEventListener("click", function () {
-      socialHistoryExpanded = !socialHistoryExpanded;
-      renderSocialHistory();
-    });
     document.getElementById("visits-more").addEventListener("click", function () {
       visitsExpanded = !visitsExpanded;
       showVisitHistory();
@@ -1021,42 +1033,43 @@
     }
 
     // This combines social-history Observations with employment records the sandbox misfiled as Conditions; the student should see social information outside the medical Conditions list.
+    // This groups social history by topic and shows the latest recorded value and date for each topic.
     function renderSocialHistory() {
       var status = document.getElementById("social-history-status");
       var list = document.getElementById("social-history-list");
-      var observations = summaryData.SocialHistoryObservation || [];
-      var employmentRecords = (summaryData.Condition || []).filter(isSocialHistoryCondition);
       if (!socialHistoryObservationLoaded && !socialHistoryConditionLoaded) { return; }
-      list.textContent = "";
-      var records = observations.map(function (observation) {
+      var records = (summaryData.SocialHistoryObservation || []).map(function (observation) {
         return { resource: observation, isCondition: false };
-      }).concat(employmentRecords.map(function (condition) {
+      }).concat((summaryData.Condition || []).filter(isSocialHistoryCondition).map(function (condition) {
         return { resource: condition, isCondition: true };
       }));
-      records.sort(function (left, right) {
-        return resourceTime(right.resource) - resourceTime(left.resource);
+      var groups = new Map();
+      records.forEach(function (record) {
+        var topic = socialHistoryTopic(record);
+        record.date = record.isCondition
+          ? (record.resource.recordedDate || record.resource.onsetDateTime || "")
+          : observationDate(record.resource);
+        record.value = record.isCondition
+          ? (conceptText(record.resource.code) || "Value not recorded")
+          : socialObservationValue(record.resource);
+        if (!groups.has(topic.key)) { groups.set(topic.key, { name: topic.name, records: [] }); }
+        groups.get(topic.key).records.push(record);
       });
-      var visibleRecords = socialHistoryExpanded ? records : records.slice(0, CARD_PREVIEW_LIMIT);
-      visibleRecords.forEach(function (record) {
-        var item = document.createElement("li");
-        item.textContent = record.isCondition
-          ? joinParts(["Employment status (sandbox record)", resourceSummary("Condition", record.resource)])
-          : socialObservationSummary(record.resource);
-        list.appendChild(item);
+      list.textContent = "";
+      groups.forEach(function (group) {
+        group.records.sort(function (left, right) {
+          var a = Date.parse(left.date), b = Date.parse(right.date);
+          return (Number.isNaN(b) ? -Infinity : b) - (Number.isNaN(a) ? -Infinity : a);
+        });
+        list.appendChild(socialHistoryGroup(group));
       });
-      var moreButton = document.getElementById("social-history-more");
-      moreButton.hidden = records.length <= CARD_PREVIEW_LIMIT;
-      moreButton.textContent = socialHistoryExpanded ? "Show less" : "See more";
-      moreButton.setAttribute("aria-expanded", String(socialHistoryExpanded));
-      if (list.children.length) {
-        list.hidden = false;
-        status.hidden = false;
+      list.hidden = !list.children.length;
+      status.hidden = false;
+      if (records.length) {
         status.textContent = socialHistoryObservationFailed || socialHistoryConditionFailed
-          ? "Some social history records may not have loaded."
-          : "";
-        return;
-      }
-      if (socialHistoryObservationFailed && socialHistoryConditionFailed) {
+          ? "Some social history records may not have loaded." : "";
+        status.hidden = !status.textContent;
+      } else if (socialHistoryObservationFailed && socialHistoryConditionFailed) {
         status.textContent = "We couldn't load social history. Other summary sections are still available.";
       } else if (socialHistoryObservationFailed || socialHistoryConditionFailed) {
         status.textContent = "We couldn't check all social history records. Other summary sections are still available.";
@@ -1065,16 +1078,91 @@
       }
     }
 
-    // This reads the Observation code, value, and date; the student should see a plain-language social history item with its recorded value.
-    function socialObservationSummary(observation) {
-      var value = "Value not recorded";
-      if (observation.valueCodeableConcept) { value = conceptText(observation.valueCodeableConcept) || value; }
-      else if (observation.valueString) { value = observation.valueString; }
-      else if (observation.valueBoolean !== undefined && observation.valueBoolean !== null) { value = observation.valueBoolean ? "Yes" : "No"; }
-      else if (observation.valueInteger !== undefined && observation.valueInteger !== null) { value = String(observation.valueInteger); }
-      else if (observation.valueDecimal !== undefined && observation.valueDecimal !== null) { value = String(observation.valueDecimal); }
-      else if (observation.valueQuantity) { value = formatQuantity(observation.valueQuantity); }
-      return joinParts([conceptText(observation.code) || "Social history", value, formatDate(observationDate(observation))]);
+    // This reads the recorded topic and code so students can open each social history category separately.
+    function socialHistoryTopic(record) {
+      var label = conceptText(record.resource.code) || "Social history";
+      var key = label.toLowerCase();
+      if (record.isCondition || /employment|occupation|work status/.test(key)) {
+        return { key: "employment", name: "Employment" };
+      }
+      if (/tobacco|smok(er|ing|e)|nicotine/.test(key)) { return { key: "tobacco", name: "Tobacco use" }; }
+      if (/alcohol/.test(key)) { return { key: "alcohol", name: "Alcohol use" }; }
+      if (/physical activity|exercise/.test(key)) { return { key: "activity", name: "Physical activity" }; }
+      return { key: "other:" + key, name: label };
+    }
+
+    // This reads the Observation value fields so the recorded answer appears without changing its meaning.
+    function socialObservationValue(observation) {
+      if (observation.valueCodeableConcept) { return conceptText(observation.valueCodeableConcept) || "Value not recorded"; }
+      if (observation.valueString) { return observation.valueString; }
+      if (observation.valueBoolean != null) { return observation.valueBoolean ? "Yes" : "No"; }
+      if (observation.valueInteger != null) { return String(observation.valueInteger); }
+      if (observation.valueDecimal != null) { return String(observation.valueDecimal); }
+      if (observation.valueQuantity) { return formatQuantity(observation.valueQuantity) || "Value not recorded"; }
+      return "Value not recorded";
+    }
+
+    // This displays the latest topic value and lets students expand its dated history, five entries at a time.
+    function socialHistoryGroup(group) {
+      var item = document.createElement("li");
+      var details = document.createElement("details");
+      var summary = document.createElement("summary");
+      var latest = group.records[0];
+      [["social-name", group.name], ["social-value", latest.value],
+        ["social-date", formatDate(latest.date) || "Date not recorded"]].forEach(function (part) {
+        var span = document.createElement("span");
+        span.className = part[0];
+        span.textContent = part[1];
+        summary.appendChild(span);
+      });
+      details.appendChild(summary);
+      var history = document.createElement("div");
+      history.className = "social-history-entries";
+      var table = document.createElement("table");
+      var head = document.createElement("thead");
+      var headings = document.createElement("tr");
+      ["Date", "Recorded value"].forEach(function (label) {
+        var cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = label;
+        headings.appendChild(cell);
+      });
+      head.appendChild(headings);
+      table.appendChild(head);
+      var body = document.createElement("tbody");
+      table.appendChild(body);
+      var expanded = false;
+      function showEntries() {
+        body.textContent = "";
+        (expanded ? group.records : group.records.slice(0, CARD_PREVIEW_LIMIT)).forEach(function (record) {
+          var row = document.createElement("tr");
+          [formatDate(record.date) || "Date not recorded", record.value].forEach(function (value) {
+            var cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+          });
+          body.appendChild(row);
+        });
+      }
+      showEntries();
+      history.appendChild(table);
+      if (group.records.length > CARD_PREVIEW_LIMIT) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "more-button";
+        button.textContent = "See more";
+        button.setAttribute("aria-expanded", "false");
+        button.addEventListener("click", function () {
+          expanded = !expanded;
+          button.textContent = expanded ? "Show less" : "See more";
+          button.setAttribute("aria-expanded", String(expanded));
+          showEntries();
+        });
+        history.appendChild(button);
+      }
+      details.appendChild(history);
+      item.appendChild(details);
+      return item;
     }
 
     // This checks Condition code systems, codes, and diagnosis labels for mental or behavioral diagnoses; the student should see them separated from medical Conditions.
