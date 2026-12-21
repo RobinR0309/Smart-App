@@ -123,6 +123,23 @@
       #record .visit-timeline { padding-left: 0.5rem; }
       #record .visit-timeline > li { padding-left: 0.95rem; }
     }
+    /* Each assessment expands to show its own dated score history. */
+    #assessment-history-groups details { margin: 0; padding: 0.7rem 0; border-top: 1px solid #d3e1ea; }
+    #assessment-history-groups summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.5rem; cursor: pointer; list-style: none; }
+    #assessment-history-groups summary::-webkit-details-marker { display: none; }
+    #assessment-history-groups summary .assessment-name::after { content: " ⌄"; color: #175d8b; }
+    #assessment-history-groups details[open] .assessment-name::after { content: " ⌃"; }
+    .assessment-name { color: #172b3b; font-weight: 650; }
+    .assessment-score { background: #e6f2f9; color: #174a70; border-radius: 1rem; padding: 0.15rem 0.65rem; font-weight: 650; white-space: nowrap; }
+    .assessment-date { color: #486174; font-size: 0.85rem; }
+    .assessment-history { margin-top: 0.65rem; padding: 0.5rem; background: #f2f8fc; border-radius: 0.5rem; }
+    .assessment-history table { font-size: 0.9rem; }
+    .assessment-history th, .assessment-history td { padding: 0.35rem; }
+    .assessment-history .more-button { margin-bottom: 0; }
+    @media (max-width: 30rem) {
+      #assessment-history-groups summary { grid-template-columns: minmax(0, 1fr) auto; }
+      .assessment-date { grid-column: 1 / -1; }
+    }
     /* Medical conditions use compact rows with a recorded date and status. */
     #conditions-list { list-style: none; margin: 0; padding: 0; }
     #conditions-list > li { margin: 0; padding: 0.65rem 0; border-top: 1px solid #d3e1ea; }
@@ -254,22 +271,9 @@
       </section>
 
       <section class="card" aria-labelledby="screening-heading">
-        <h2 id="screening-heading">Mental health assessment scores</h2>
-        <p id="screening-status" class="status" role="status" aria-live="polite">Loading screening scores…</p>
-        <table id="screening-table" hidden>
-          <caption class="sr-only">Latest mental health assessment scores</caption>
-          <thead><tr><th scope="col">Assessment</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">PHQ-9</th><td id="phq9-value"></td><td id="phq9-date"></td></tr>
-            <tr><th scope="row">GAD-7</th><td id="gad7-value"></td><td id="gad7-date"></td></tr>
-          </tbody>
-        </table>
-        <details id="screening-history-details">
-          <summary>Mental health assessment history</summary>
-          <p id="screening-observation-history-status" class="status" role="status" aria-live="polite">Loading screening score history…</p>
-          <ul id="screening-observation-history-list" hidden></ul>
-          <button id="screening-observation-history-more" class="more-button" type="button" aria-controls="screening-observation-history-list" aria-expanded="false" data-observation-history="screening" hidden>See more</button>
-        </details>
+        <h2 id="screening-heading">Mental health assessment history</h2>
+        <p id="screening-status" class="status" role="status" aria-live="polite">Loading mental health assessments…</p>
+        <div id="assessment-history-groups" hidden></div>
       </section>
 
       <section class="card" aria-labelledby="medication-reconciliation-heading">
@@ -440,9 +444,6 @@
           renderObservationHistory(key, observations.filter(function (item) {
             return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"]);
           }), "No recent result records found.");
-        } else {
-          renderObservationHistory(key, observations.filter(isScreeningObservation),
-            "No mental health assessment score records found.");
         }
       });
     });
@@ -471,14 +472,11 @@
         renderObservationHistory("results", summaryData.Observation.filter(function (item) {
           return hasAnyCode(item, ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"]);
         }), "No recent result records found.");
-        renderObservationHistory("screening", summaryData.Observation.filter(isScreeningObservation),
-          "No mental health assessment score records found.");
         markShareSectionLoaded(true);
       }).catch(function () {
         showErrorState("observations", "We couldn't load recent results. Other summary sections are still available.");
         document.getElementById("screening-status").textContent = "We couldn't load screening scores. Other summary sections are still available.";
         document.getElementById("results-observation-history-status").textContent = "We couldn't load these observations.";
-        document.getElementById("screening-observation-history-status").textContent = "We couldn't load these observations.";
         markShareSectionLoaded(false);
       });
     }
@@ -1260,48 +1258,109 @@
 
     // This requests the newest PHQ-9 and GAD-7 totals from this patient's Observations, reading score fields and effectiveDateTime or issued; the student should see each score or a no-matching-scores message.
     function showScreeningScores(observations) {
-      var assessments = mentalAssessmentDefinitions();
-      var table = document.getElementById("screening-table");
-      var body = table.querySelector("tbody");
-      body.querySelectorAll("[data-extra-assessment]").forEach(function (row) { row.remove(); });
-      var found = false;
-      assessments.forEach(function (assessment) {
-        var observation = newest(observations.filter(function (item) {
+      var groups = document.getElementById("assessment-history-groups");
+      var status = document.getElementById("screening-status");
+      groups.textContent = "";
+      mentalAssessmentDefinitions().forEach(function (assessment) {
+        var matches = observations.filter(function (item) {
           var match = mentalAssessmentFor(item);
           return match && match.id === assessment.id;
-        }));
-        var valueNode = document.getElementById(assessment.id + "-value");
-        var dateNode = document.getElementById(assessment.id + "-date");
-        if (!valueNode || !dateNode) {
-          if (!observation) { return; }
-          var row = document.createElement("tr");
-          row.setAttribute("data-extra-assessment", assessment.id);
-          var heading = document.createElement("th");
-          heading.scope = "row";
-          heading.textContent = assessment.label;
-          valueNode = document.createElement("td");
-          dateNode = document.createElement("td");
-          row.appendChild(heading);
-          row.appendChild(valueNode);
-          row.appendChild(dateNode);
-          body.appendChild(row);
-        }
-        if (!observation) {
-          valueNode.textContent = "Not recorded";
-          dateNode.textContent = "Not recorded";
-          return;
-        }
-        found = true;
-        valueNode.textContent = observationScore(observation);
-        dateNode.textContent = formatDate(observationDate(observation));
+        }).sort(function (left, right) { return observationTime(right) - observationTime(left); });
+        if (!matches.length) { return; }
+        groups.appendChild(assessmentHistoryGroup(assessment, matches));
       });
-      var status = document.getElementById("screening-status");
-      if (!found) {
-        status.textContent = "No mental health assessment score records found.";
-        return;
+      groups.hidden = !groups.children.length;
+      status.hidden = !groups.hidden;
+      if (groups.hidden) { status.textContent = "No mental health assessment score records found."; }
+    }
+
+    // This displays the latest score and date for one assessment.
+    // Opening the row reveals its dated scores, with See more after five entries.
+    function assessmentHistoryGroup(assessment, observations) {
+      var latest = observations[0];
+      var details = document.createElement("details");
+      var summary = document.createElement("summary");
+      var name = document.createElement("span");
+      name.className = "assessment-name";
+      name.textContent = assessment.label;
+      var score = document.createElement("span");
+      score.className = "assessment-score";
+      score.textContent = assessmentScoreText(latest, assessment.id);
+      score.setAttribute("aria-label", "Latest score: " + score.textContent);
+      var date = document.createElement("span");
+      date.className = "assessment-date";
+      date.textContent = formatDate(observationDate(latest));
+      summary.appendChild(name);
+      summary.appendChild(score);
+      summary.appendChild(date);
+      details.appendChild(summary);
+      var history = document.createElement("div");
+      history.className = "assessment-history";
+      var table = document.createElement("table");
+      var caption = document.createElement("caption");
+      caption.className = "sr-only";
+      caption.textContent = assessment.label + " score history";
+      table.appendChild(caption);
+      var head = document.createElement("thead");
+      var heading = document.createElement("tr");
+      // This labels the date and score columns in the expanded history.
+      ["Date", assessment.label + " score"].forEach(function (label) {
+        var cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = label;
+        heading.appendChild(cell);
+      });
+      head.appendChild(heading);
+      table.appendChild(head);
+      var body = document.createElement("tbody");
+      var extraRows = [];
+      observations.forEach(function (observation, index) {
+        var row = document.createElement("tr");
+        var dateCell = document.createElement("td");
+        dateCell.textContent = formatDate(observationDate(observation));
+        var scoreCell = document.createElement("td");
+        scoreCell.textContent = assessmentScoreText(observation, assessment.id);
+        row.appendChild(dateCell);
+        row.appendChild(scoreCell);
+        if (index >= CARD_PREVIEW_LIMIT) {
+          row.hidden = true;
+          extraRows.push(row);
+        }
+        body.appendChild(row);
+      });
+      table.appendChild(body);
+      history.appendChild(table);
+      if (extraRows.length) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "more-button";
+        button.textContent = "See more";
+        button.setAttribute("aria-expanded", "false");
+        button.addEventListener("click", function () {
+          var expanded = button.getAttribute("aria-expanded") === "true";
+          extraRows.forEach(function (row) { row.hidden = expanded; });
+          button.setAttribute("aria-expanded", String(!expanded));
+          button.textContent = expanded ? "See more" : "Show less";
+        });
+        history.appendChild(button);
       }
-      status.hidden = true;
-      table.hidden = false;
+      details.appendChild(history);
+      return details;
+    }
+
+    // This shows a recorded numeric total with the assessment's maximum when available.
+    // Other recorded score formats are displayed as supplied.
+    function assessmentScoreText(observation, assessmentId) {
+      var maximums = { phq9: 27, gad7: 21, phq2: 6, pcl5: 80, epds: 30 };
+      var value = observation.valueQuantity && observation.valueQuantity.value;
+      if (value === undefined || value === null) { value = observation.valueInteger; }
+      if (value === undefined || value === null) { value = observation.valueDecimal; }
+      if (value === undefined || value === null) { value = observation.valueString; }
+      if (value !== undefined && value !== null && String(value).trim() !== "" &&
+          Number.isFinite(Number(value)) && maximums[assessmentId]) {
+        return String(value) + " / " + maximums[assessmentId];
+      }
+      return observationScore(observation);
     }
 
     // This reads the score from valueQuantity, valueInteger, valueDecimal, or valueString; the student should see the recorded total or "Not recorded".
