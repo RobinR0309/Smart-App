@@ -1052,6 +1052,8 @@
         record.value = record.isCondition
           ? (conceptText(record.resource.code) || "Value not recorded")
           : socialObservationValue(record.resource);
+        // Hide the terminology suffix in this card while preserving the recorded value.
+        record.value = String(record.value).replace(/\s*(?:\(finding\)|\{finding\})\s*$/i, "").trim();
         if (!groups.has(topic.key)) { groups.set(topic.key, { name: topic.name, records: [] }); }
         groups.get(topic.key).records.push(record);
       });
