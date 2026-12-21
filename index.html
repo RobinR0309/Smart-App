@@ -82,6 +82,7 @@
     h1 { color: #172b3b; letter-spacing: -0.035em; }
     h2 { color: #174a70; letter-spacing: -0.02em; }
     #record { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0.5rem; }
+    .mental-health-column { grid-column: 2; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
     #record .card { min-width: 0; margin: 0; border: 1px solid #c5d8e5; border-radius: 0.85rem; background: #fff; box-shadow: 0 2px 5px #174a7010; }
     #record > .card[aria-labelledby="identity-heading"],
     #record > .card[aria-labelledby="medication-reconciliation-heading"],
@@ -99,6 +100,7 @@
     #record summary { color: #175d8b; font-weight: 650; cursor: pointer; }
     @media (max-width: 44rem) {
       #record { grid-template-columns: 1fr; }
+      .mental-health-column { grid-column: 1; }
       #record > .card[aria-labelledby="identity-heading"] dl { grid-template-columns: minmax(5.5rem, 0.4fr) 1fr; gap: 0.35rem 0.75rem; }
       #record > .card[aria-labelledby="identity-heading"] dt,
       #record > .card[aria-labelledby="identity-heading"] dd { grid-row: auto; }
@@ -290,18 +292,20 @@
         <div id="result-history-groups" hidden></div>
       </section>
 
-      <section class="card" aria-labelledby="screening-heading">
-        <h2 id="screening-heading">Mental health assessment history</h2>
-        <p id="screening-status" class="status" role="status" aria-live="polite">Loading mental health assessments…</p>
-        <div id="assessment-history-groups" hidden></div>
-      </section>
-
-      <section class="card" aria-labelledby="mental-health-conditions-heading">
-        <h2 id="mental-health-conditions-heading">Mental health diagnoses</h2>
-        <p id="mental-health-conditions-status" class="status" role="status" aria-live="polite">Loading mental health diagnoses…</p>
-        <ul id="mental-health-conditions-list" hidden></ul>
-        <button id="mental-health-conditions-more" class="more-button" type="button" data-condition-group="mental" aria-controls="mental-health-conditions-list" aria-expanded="false" hidden>See more</button>
-      </section>
+      <div class="mental-health-column">
+        <section class="card" aria-labelledby="screening-heading">
+          <h2 id="screening-heading">Mental health assessment history</h2>
+          <p id="screening-status" class="status" role="status" aria-live="polite">Loading mental health assessments…</p>
+          <div id="assessment-history-groups" hidden></div>
+        </section>
+  
+        <section class="card" aria-labelledby="mental-health-conditions-heading">
+          <h2 id="mental-health-conditions-heading">Mental health diagnoses</h2>
+          <p id="mental-health-conditions-status" class="status" role="status" aria-live="polite">Loading mental health diagnoses…</p>
+          <ul id="mental-health-conditions-list" hidden></ul>
+          <button id="mental-health-conditions-more" class="more-button" type="button" data-condition-group="mental" aria-controls="mental-health-conditions-list" aria-expanded="false" hidden>See more</button>
+        </section>
+      </div>
 
       <section class="card" aria-labelledby="medication-reconciliation-heading">
         <h2 id="medication-reconciliation-heading">Medication reconciliation</h2>
