@@ -2,8 +2,8 @@
 
 A patient-facing SMART on FHIR app for reviewing a consolidated health summary. It runs as static files on GitHub Pages with synthetic records from the SMART Health IT R4 sandbox.
 
-- **App** — [Patient sign-in](https://robinr0309.github.io/Smart-App/launch.html)
-- **Repository** — [Smart-App](https://github.com/RobinR0309/Smart-App)
+- **App** — https://robinr0309.github.io/Smart-App/launch.html
+- **Repository** — https://github.com/RobinR0309/Smart-App
 
 ## Launch instructions
 
