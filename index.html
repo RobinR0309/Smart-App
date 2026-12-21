@@ -902,7 +902,7 @@
       var date = document.createElement("span");
       date.className = "vaccine-date";
       var label = document.createElement("small");
-      label.textContent = resource.status === "completed" ? "Date given" : "Date";
+      label.textContent = resource.status === "completed" ? "Administration Date" : "Date";
       date.appendChild(label);
       var occurrence = resource.occurrenceDateTime
         ? formatDate(resource.occurrenceDateTime) : resource.occurrenceString;
