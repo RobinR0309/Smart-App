@@ -1,82 +1,58 @@
 # SMART Health Patient App
 
-A patient-facing SMART on FHIR app that helps patients review
-their health information in one interactive dashboard. It runs
-as static files on GitHub Pages against the SMART Health IT R4
-sandbox, which holds **synthetic patients only**.
+A patient-facing SMART on FHIR app for reviewing a consolidated health summary. It runs as static files on GitHub Pages with synthetic records from the SMART Health IT R4 sandbox.
 
-- **App:** https://robinr0309.github.io/Smart-App/launch.html
-- **Repository:** https://github.com/RobinR0309/Smart-App
+- **App** — [Patient sign-in](https://robinr0309.github.io/Smart-App/launch.html)
+- **Repository** — [Smart-App](https://github.com/RobinR0309/Smart-App)
 
 ## Launch instructions
 
-| Item | Value |
-| --- | --- |
-| First URL to open | `https://robinr0309.github.io/Smart-App/launch.html` |
-| Sandbox | SMART Health IT R4 sandbox (`launch.smarthealthit.org`). |
-| Launch mode | Patient standalone launch |
-| Settings to enter | None for the configured sandbox demonstration. |
-| Hosting | GitHub Pages |
+1. Open [Patient sign-in](https://robinr0309.github.io/Smart-App/launch.html).
+2. Select a synthetic patient in the SMART Health IT sandbox and review the requested permissions.
+3. After approval, review the patient dashboard.
+4. Expand a card to see details. Select **See more** for additional entries where available.
+5. Use **Create link** under **Share your summary** to generate a QR code.
+6. Select **Sign out** when finished.
 
-Steps
+The [health check](https://robinr0309.github.io/Smart-App/health.html) checks whether the static site is served.
 
-1. Open the patient sign-in page.
-2. Select a synthetic patient in the SMART Health IT sandbox.
-3. Review the requested permissions and select **Approve**.
-4. The browser returns to `index.html`. **Success:** the SMART Health
-   dashboard displays Patient Demographics and clinical summary cards.
-5. Expand a card to review its recorded information.
-6. Select **See more** when additional history is available.
-7. Under **Share your summary**, select **Create link** to generate
-   a SMART Health Link and QR code.
-8. Select **Sign out** when finished.
+## 1. Working app and clear purpose
 
-`health.html` confirms that the static site is being served.
+**Who it is for** — Patients who want to review their health information in one place.
 
-## Requirement 1: Working app and clear purpose
+**Problem** — Clinical information is spread across different record types. SMART Health brings the available information into a readable dashboard.
 
-**Who it is for:** patients who want to review their health
-information in a consolidated, understandable format.
+**What the app provides**
 
-**Problem:** health information can be spread across separate
-clinical records, making it difficult for patients to review
-their history in one place.
+- Patient demographics and recent vital signs and laboratory results.
+- Mental health assessment history and a separate mental health diagnoses card.
+- Medication reconciliation, visit history, allergies, medical conditions, immunizations, and social history.
+- Expandable histories and **See more** controls for longer lists.
+- A digital summary available through a SMART Health Link and QR code.
 
-**What the patient can do**
+The layout uses two columns on larger screens and stacks cards on smaller screens. Mental health diagnoses appear directly below mental health assessment history in the right column.
 
-- Review name, gender, birth date, and age.
-- View recent height, blood pressure, HDL, and LDL results.
-- Review PHQ-9, GAD-7, and recognized mental health assessments.
-- View mental health diagnoses separately from medical conditions.
-- Review available medication reconciliation information.
-- Explore healthcare visit history.
-- Review allergies and recorded allergy details.
-- View immunization history and administration dates.
-- Explore social history, including tobacco use and employment.
-- Expand historical records and select **See more** for longer lists.
-- Share an International Patient Summary using a SMART Health Link
-  and QR code.
+## 2. FHIR data retrieval and use
 
-The dashboard uses a responsive card layout with two columns
-on larger screens and one column on mobile devices.
+**Data source** — SMART Health IT R4 sandbox, using synthetic patient records.
 
-## Requirement 2: FHIR data retrieval and use
+The app reads records associated with the signed-in patient. In the examples, `{id}` is the patient ID. The count parameter controls the requested page size.
 
-**Sandbox:** SMART Health IT R4 sandbox, using synthetic patient data.
+| Resource | Example GET request | Use in the dashboard |
+| --- | --- | --- |
+| Patient | `Patient/{id}` | Name, gender, birth date, and calculated age |
+| Observation | `Observation?patient={id}&_count=100` | Recent results and mental health assessment histories |
+| Observation | `Observation?patient={id}&category=social-history&_count=50` | Social history by topic |
+| Condition | `Condition?patient={id}&_count=100` | Medical and mental health diagnoses, plus relevant social history |
+| AllergyIntolerance | `AllergyIntolerance?patient={id}&_count=100` | Allergy names and available details |
+| Immunization | `Immunization?patient={id}&_count=100` | Vaccination history and administration dates |
+| Encounter | `Encounter?patient={id}&_count=100` | Visit timeline and available encounter details |
+| MedicationRequest | `MedicationRequest?patient={id}&_count=100` | Prescription orders in medication reconciliation |
+| MedicationStatement | `MedicationStatement?patient={id}&_count=100` | Reported medication use in medication reconciliation |
 
-| Resource | Used for |
-| --- | --- |
-| Patient | Patient demographics and identity |
-| Observation | Vital signs, laboratory results, mental health assessments, social history |
-| Condition | Medical and mental health diagnoses |
-| AllergyIntolerance | Allergy history and available reaction details |
-| Immunization | Vaccination records |
-| Encounter | Visit history |
-| Medication | Medication information used in reconciliation |
+**Recent result codes**
 
-**Observation codes**
-
-| Measurement | LOINC code |
+| Measurement | LOINC |
 | --- | --- |
 | Height | `8302-2` |
 | Blood pressure panel | `85354-9` |
@@ -84,31 +60,20 @@ on larger screens and one column on mobile devices.
 | Diastolic pressure | `8462-4` |
 | HDL | `2085-9` |
 | LDL | `13457-7` |
-| PHQ-9 total score | `44261-6` |
-| GAD-7 total score | `70274-6` |
+| PHQ-9 total | `44261-6` |
+| GAD-7 total | `70274-6` |
 
-The app uses the signed-in patient's record to retrieve
-available clinical information.
+The dashboard displays available units and dates. Blood pressure can be read from panel components or separate readings. Clinical resources are displayed without being created, updated, or deleted.
 
-Resources are organized into dashboard cards. Observation
-values include recorded units and dates when available.
+## 3. SMART workflow and settings
 
-Medical conditions and mental health diagnoses are displayed
-in separate sections. Mental health assessment history is
-limited to recognized assessment scores.
-
-The application reads clinical records without creating,
-updating, or deleting them.
-
-## Requirement 3: SMART workflow and settings
-
-| Component | In this app |
+| Component | Configuration |
 | --- | --- |
-| Launch type | Patient standalone launch |
+| Launch mode | Patient standalone launch |
 | FHIR version | R4 |
 | Sandbox | SMART Health IT |
 | Starting page | `launch.html` |
-| Patient dashboard | `index.html` |
+| Dashboard | `index.html` |
 | Client library | `fhirclient.js` 3.0.1 |
 | Hosting | GitHub Pages |
 
@@ -117,162 +82,89 @@ updating, or deleting them.
     Patient opens launch.html
               |
               v
-    SMART Health IT sandbox
+    SMART Health IT sign-in and approval
               |
               v
-    Patient sign-in and approval
+    Patient dashboard opens in index.html
               |
               v
-    Patient dashboard opens
+    Available clinical records appear
               |
               v
-    Clinical records are displayed
-              |
-              v
-    Patient reviews summary
-              |
-              v
-    Optional SMART Health Link sharing
+    Patient reviews or shares the summary
 
-The application provides a patient-facing workflow using
-the SMART Health IT sandbox.
+The SMART client library supports the app's sign-in workflow and provides the client used for patient record requests.
 
-## Requirement 4: Accurate and understandable information
+## 4. Accurate and understandable information
 
-- Results display their recorded units and available dates.
-- Recent numeric results display one decimal place.
 - Missing values display **Not recorded**.
-- Empty sections identify the type of record that was not found.
-- Mental health diagnoses and medical conditions appear separately.
-- Assessment histories identify the assessment and recorded score.
-- Expandable cards provide access to additional information.
-- Longer histories include **See more** controls.
-- Social history labels omit terminology suffixes such as `(finding)`.
-- Loading and error messages are displayed in plain language.
-
-An empty section does not establish that a patient has no
-allergies, conditions, or medications.
-
-Clinical values remain unchanged in the source records.
-Display formatting is applied in the dashboard.
+- Empty sections identify the type of record that was not returned. An empty section does not establish that a patient has no allergies, conditions, or medications.
+- Loading messages appear while records are being requested.
+- A failed section displays a plain-language error. Other available sections remain visible.
+- Recent numeric results display one decimal place alongside recorded units and available dates. The source values remain unchanged.
+- Assessment and result histories expand by item. Longer lists initially show five entries, with **See more** for the rest.
+- Social history omits the display suffix `(finding)` while retaining the recorded meaning.
 
 ### Known limitations
 
-- Sandbox patients may have incomplete clinical records.
-- Available information varies between synthetic patients.
-- Medication reconciliation depends on available records.
+- Sandbox records can be incomplete and vary between patients.
+- Medication reconciliation depends on the records returned by the sandbox.
+- The dashboard shows recognized assessment scores and separates medical from mental health diagnoses. Records outside those categories may not appear in those sections.
 - Shared summaries depend on the demonstration service.
-- The app is intended for educational demonstration.
+- This app is an educational demonstration and does not provide medical advice.
 
-## Requirement 5: Responsible development
+## 5. Responsible development
 
-**Synthetic data:** the demonstration uses the SMART Health IT
-R4 sandbox. Real patient information should not be used with
-the public demonstration service.
+The SMART Health IT R4 sandbox supplies synthetic test records. The dashboard reads clinical information for the signed-in patient and does not modify clinical resources. The public sharing demonstration is for synthetic data only.
 
-**Educational purpose:** SMART Health demonstrates how a
-patient-facing application can present FHIR clinical records.
+The app presents recorded information for review and does not make diagnoses or recommend treatment. Users should discuss questions about their records with their care team.
 
-**Clinical limitations:** the application does not provide
-medical diagnoses or treatment recommendations.
+**Documentation status** — Claims about secret handling and the contents of a demonstration recording have not been independently verified for this README.
 
-**Missing information:** sandbox records may be incomplete.
-The dashboard identifies missing values and empty sections.
+## 6. Kill the Clipboard
 
-**Read-only use:** the application displays available clinical
-records without modifying them.
+The **Share your summary** card lets a patient create an International Patient Summary and share it using a SMART Health Link and QR code.
 
-**Sharing limitations:** SMART Health Link sharing depends
-on a public demonstration service. Use synthetic data only.
+1. Sign in and open the patient dashboard.
+2. Select **Create link** in **Share your summary**.
+3. Open the generated link or scan the QR code with a compatible viewer.
+4. Review the shared sandbox summary.
 
-## Requirement 6: Kill the Clipboard
-
-SMART Health supports digital sharing of an International
-Patient Summary using a SMART Health Link and QR code.
-
-Steps
-
-1. Sign in to SMART Health.
-2. Navigate to **Share your summary**.
-3. Select **Create link**.
-4. View the generated QR code.
-5. Open the link in a compatible SMART Health Link viewer.
-6. Review the shared patient summary.
-
-The digital summary brings available patient information
-together for sharing through a compatible viewer.
+The digital summary can reduce repeated entry of the same health information when a patient shares it with another person. The demonstration relies on a public SHL service and is intended for synthetic data.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
 | `launch.html` | Starts patient sign-in |
-| `index.html` | Displays the patient dashboard and summary |
-| `health.html` | Confirms static hosting is available |
-| `.nojekyll` | Supports GitHub Pages static publishing |
-| `README.md` | Documents the application |
-
-## Diagram
-
-    Patient
-       |
-       v
-    launch.html
-       |
-       v
-    SMART Health IT sandbox
-       |
-       v
-    index.html
-       |
-       +---- Patient Demographics
-       +---- Recent Result History
-       +---- Mental Health Assessment History
-       +---- Mental Health Diagnoses
-       +---- Medication Reconciliation
-       +---- Visit History
-       +---- Allergies
-       +---- Medical Conditions
-       +---- Immunizations
-       +---- Social History
-       |
-       v
-    Share Your Summary
-       |
-       v
-    SMART Health Link and QR Code
+| `index.html` | Displays the dashboard and sharing feature |
+| `health.html` | Checks static hosting |
+| `.nojekyll` | Supports GitHub Pages publishing |
+| `README.md` | Documents the project |
 
 ## Testing checklist
 
-- [ ] Patient sign-in opens successfully.
-- [ ] Patient Demographics displays the signed-in patient.
-- [ ] Recent results display available values and units.
-- [ ] Mental health assessment histories expand.
-- [ ] Mental health diagnoses appear below assessments.
-- [ ] Medication reconciliation displays available records.
-- [ ] Visit history displays available encounters.
-- [ ] Allergies and immunizations display correctly.
-- [ ] Social history expands by category.
-- [ ] See more reveals additional records.
-- [ ] Empty sections display understandable messages.
-- [ ] The dashboard remains usable on mobile.
-- [ ] The QR code opens the shared sandbox summary.
-- [ ] Sign out returns to the signed-out view.
+- [ ] Sign in with a synthetic patient and confirm demographics appear.
+- [ ] Check recent results, units, dates, and missing values.
+- [ ] Expand mental health assessments and diagnoses.
+- [ ] Review medication reconciliation, visits, allergies, and immunizations.
+- [ ] Expand social history and use **See more** where available.
+- [ ] Check a patient with missing records and confirm other cards still display.
+- [ ] Test the layout on a phone-width screen.
+- [ ] Create a health link and open its QR code with a compatible viewer.
+- [ ] Sign out and confirm the signed-out page appears.
 
 ## Publishing your own copy
 
-1. Fork this repository.
-2. Keep the application files at the repository root.
-3. Open **Settings → Pages**.
-4. Select **Deploy from a branch**.
-5. Choose `main` and `/(root)`.
-6. Save the settings.
-7. Open your published `launch.html` page.
+1. Fork the repository.
+2. Open **Settings → Pages**.
+3. Select **Deploy from a branch**, then `main` and `/(root)`.
+4. Save and open the published `launch.html` page.
 
 ## References
 
 - [SMART Health IT](https://smarthealthit.org/)
-- [SMART App Launch](https://hl7.org/fhir/smart-app-launch/)
 - [FHIR R4](https://hl7.org/fhir/R4/)
+- [SMART App Launch](https://hl7.org/fhir/smart-app-launch/)
 - [International Patient Summary](https://hl7.org/fhir/uv/ips/)
 - [SMART Health Links](https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html)
