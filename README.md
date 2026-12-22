@@ -54,15 +54,20 @@ The dashboard displays available units and dates. Blood pressure can be read fro
 
 ## 3. SMART workflow and settings
 
-| Component | Configuration |
-| --- | --- |
-| Launch mode | Patient standalone launch |
-| FHIR version | R4 |
-| Sandbox | SMART Health IT |
-| Starting page | `launch.html` |
-| Dashboard | `index.html` |
-| Client library | `fhirclient.js` 3.0.1 |
-| Hosting | GitHub Pages |
+Launch type: Standalone, started by the user opening launch.html. The sandbox launch type is 3 (patient standalone), encoded in the launchOptions list. There is no launch context: the app request launch/patient. Patient is selected at sign in.
+
+FHIR server base URL (iss):	sandboxIss is the sandbox issuer build as https://launch.smarthealthit.org/v/r4/sim/ used to authorize and access the FHIR server FHIR.oauth2.authorize then initializes the SMART FHIR process. 
+
+Client ID: my_web_app: identifies the application to the authorization server. The app is a public client with no client secret; PKCE protects the code exchange. The access token only exists in the browser tab’s session storage and is cleared upon sign-out. Temporary credential is issues after sign-in. 
+
+Scopes: openid fhirUser returns an ID token naming the signed-in user. patient/Patient.read patient/Observation.read patient/AllergyIntolerance.read patient/Condition.read patient/Immunization.read patient/Medication.read patient/MedicationRequest.read patient/MedicationStatement.read.read allow reading those resources for any patient who is signed in. All are read-only. 
+
+Redirect URL:	index.html, resolved by the library fhir-client.js to https://robinr0309.github.io/Smart-App/index.html. The authorization server sends the browser here with the authorization code; it must match the app's registered redirect so codes are only delivered to this app.
+
+Starting authorization:	launch.html calls FHIR.oauth2.authorize({ clientId, scope, redirectUri, iss }). The library, fhir-client.js performs discovery, creates the PKCE code_verifier and code_challenge and a state value, saves them in sessionStorage, and redirects the browser to the authorization endpoint.
+
+Completing authorization:	index.html calls FHIR.oauth2.ready(). It checks state, sends the authorization code and code_verifier to the token endpoint, receives the access token, and returns a client. Every client.request() then sends {access token} to the FHIR server.
+
 
 **Patient workflow**
 
