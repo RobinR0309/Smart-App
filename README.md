@@ -50,19 +50,6 @@ The app reads records associated with the signed-in patient. In the examples, `{
 | MedicationRequest | `MedicationRequest?patient={id}&_count=100` | Prescription orders in medication reconciliation |
 | MedicationStatement | `MedicationStatement?patient={id}&_count=100` | Reported medication use in medication reconciliation |
 
-**Recent result codes**
-
-| Measurement | LOINC |
-| --- | --- |
-| Height | `8302-2` |
-| Blood pressure panel | `85354-9` |
-| Systolic pressure | `8480-6` |
-| Diastolic pressure | `8462-4` |
-| HDL | `2085-9` |
-| LDL | `13457-7` |
-| PHQ-9 total | `44261-6` |
-| GAD-7 total | `70274-6` |
-
 The dashboard displays available units and dates. Blood pressure can be read from panel components or separate readings. Clinical resources are displayed without being created, updated, or deleted.
 
 ## 3. SMART workflow and settings
