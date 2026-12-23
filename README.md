@@ -10,7 +10,7 @@ A patient-facing SMART on FHIR app for reviewing a consolidated health summary. 
 1. Open [Patient sign-in](https://robinr0309.github.io/Smart-App/launch.html).
 2. Select a synthetic patient in the SMART Health IT sandbox and review the requested permissions.
 3. After approval, review the patient dashboard.
-4. Expand a card to see details. Select **See more** for additional entries where available.
+4. Expand a card to see details. Select **See more** and **Show less** for additional entries where available.
 5. Use **Create link** under **Share your summary** to generate a QR code.
 6. Select **Sign out** when finished.
 
