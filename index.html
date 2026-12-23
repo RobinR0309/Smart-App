@@ -832,7 +832,7 @@
       if (resourceType === "Condition") {
         showConditionGroup(
           resources.filter(function (resource) {
-            return !isPsychologicalCondition(resource) && !isSocialHistoryCondition(resource);
+            return !isPsychologicalCondition(resource) && !isNonMedicalCondition(resource);
           }),
           "conditions-status",
           "conditions-list",
@@ -1001,16 +1001,29 @@
       }[resourceType] || "matching";
     }
 
-    // This checks Condition labels for nonmedical social, legal, and employment records; students should see them in Social History instead of Medical Conditions.
-    function isSocialHistoryCondition(condition) {
+    // This reads Condition.code labels to identify health-related social history; students should see employment and social determinants separately from diagnoses.
+    function conditionCodeLabel(condition) {
       var codings = condition && condition.code && Array.isArray(condition.code.coding)
-        ? condition.code.coding
-        : [];
-      var label = [condition && condition.code && condition.code.text]
+        ? condition.code.coding : [];
+      return [condition && condition.code && condition.code.text]
         .concat(codings.map(function (coding) { return coding && coding.display; }))
         .filter(Boolean)
         .join(" ");
-      return /\b(employment status|employment history|employment|occupation|occupational history|job status|work status|unemployed|unemployment|criminal record|criminal history|has a criminal record|legal history|justice involvement|incarcerated|incarceration|probation|parole|homeless|homelessness|housing instability|housing insecurity|food insecurity|food insufficiency|educational attainment|education level|financial strain|economic hardship|social isolation|marital status|transportation insecurity)\b/i.test(label);
+    }
+
+    // This keeps health-related social factors such as work, housing, and food status in Social History.
+    function isSocialHistoryCondition(condition) {
+      return /\b(employment status|employment history|employment|occupation|occupational history|job status|work status|unemployed|unemployment|homeless|homelessness|housing status|housing instability|housing insecurity|food insecurity|food insufficiency|educational attainment|education level|financial strain|economic hardship|social isolation|marital status|transportation insecurity)\b/i.test(conditionCodeLabel(condition));
+    }
+
+    // This identifies social or legal records that do not belong in Medical Conditions.
+    function isNonMedicalCondition(condition) {
+      return isSocialHistoryCondition(condition) || /\b(criminal record|criminal history|has a criminal record|legal history|justice involvement|incarcerated|incarceration|probation|parole)\b/i.test(conditionCodeLabel(condition));
+    }
+
+    // This removes legal history observations from Social History while keeping health-related social information.
+    function isNonHealthSocialObservation(observation) {
+      return /\b(criminal record|criminal history|has a criminal record|legal history|justice involvement|incarcerated|incarceration|probation|parole)\b/i.test(conceptText(observation && observation.code));
     }
 
     // This renders a date-sorted group of Conditions; the student should see medical and mental health diagnoses in their own sections.
@@ -1091,7 +1104,7 @@
       var status = document.getElementById("social-history-status");
       var list = document.getElementById("social-history-list");
       if (!socialHistoryObservationLoaded && !socialHistoryConditionLoaded) { return; }
-      var records = (summaryData.SocialHistoryObservation || []).map(function (observation) {
+      var records = (summaryData.SocialHistoryObservation || []).filter(function (observation) { return !isNonHealthSocialObservation(observation); }).map(function (observation) {
         return { resource: observation, isCondition: false };
       }).concat((summaryData.Condition || []).filter(isSocialHistoryCondition).map(function (condition) {
         return { resource: condition, isCondition: true };
@@ -1138,12 +1151,13 @@
       var label = conceptText(record.resource.code) || "Social history";
       var key = label.toLowerCase();
       if (record.isCondition) {
-        if (/employment|occupation|work status|unemploy/.test(key)) {
-          return { key: "employment", name: "Employment" };
-        }
-        if (/criminal|legal history|justice involvement|incarcerat|probation|parole/.test(key)) {
-          return { key: "legal", name: "Legal history" };
-        }
+        if (/employment|occupation|work status|unemploy/.test(key)) { return { key: "employment", name: "Employment" }; }
+        if (/housing|homeless/.test(key)) { return { key: "housing", name: "Housing" }; }
+        if (/food insecur|food insufficien/.test(key)) { return { key: "food", name: "Food security" }; }
+        if (/financial|economic/.test(key)) { return { key: "financial", name: "Financial circumstances" }; }
+        if (/educat/.test(key)) { return { key: "education", name: "Education" }; }
+        if (/transport/.test(key)) { return { key: "transport", name: "Transportation" }; }
+        if (/social isolation|marital/.test(key)) { return { key: "social-connection", name: "Social connection" }; }
         return { key: "social-circumstances", name: "Social circumstances" };
       }
       if (/employment|occupation|work status/.test(key)) { return { key: "employment", name: "Employment" }; }
@@ -1836,7 +1850,7 @@
 
       var patientReference = addResource(data.patient);
       var problemConditions = data.Condition.filter(function (condition) {
-        return !isPsychologicalCondition(condition) && !isSocialHistoryCondition(condition);
+        return !isPsychologicalCondition(condition) && !isNonMedicalCondition(condition);
       });
       var problemReferences = problemConditions.map(addResource);
       var allergyReferences = data.AllergyIntolerance.map(addResource);
