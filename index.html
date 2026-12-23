@@ -615,7 +615,13 @@
         heading.className = "visit-title";
         var title = document.createElement("h3");
         var types = Array.isArray(visit.type) ? visit.type.map(conceptText).filter(Boolean).join(", ") : "";
-        title.textContent = String(types || (visit.class && visit.class.display) || "Visit").replace(/\s*\(procedures\)/ig, "").trim();
+        var visitLabel = String(types || (visit.class && visit.class.display) || "Visit")
+          .replace(/\s*\(procedures?\)/ig, "")
+          .replace(/\bprocedures?\b/ig, "")
+          .replace(/\s*,\s*,+/g, ", ")
+          .replace(/^[,\s]+|[,\s]+$/g, "")
+          .trim();
+        title.textContent = visitLabel || "Visit";
         heading.appendChild(title);
         if (visit.status) {
           var badge = document.createElement("span");
