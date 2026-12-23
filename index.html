@@ -304,6 +304,7 @@
           <p id="mental-health-conditions-status" class="status" role="status" aria-live="polite">Loading mental health diagnoses…</p>
           <ul id="mental-health-conditions-list" hidden></ul>
           <button id="mental-health-conditions-more" class="more-button" type="button" data-condition-group="mental" aria-controls="mental-health-conditions-list" aria-expanded="false" hidden>See more</button>
+        <button id="mental-health-conditions-less" class="more-button" type="button" data-condition-reset="mental" aria-controls="mental-health-conditions-list" hidden>Show less</button>
         </section>
       </div>
 
@@ -312,6 +313,7 @@
         <p id="medications-status" class="status" role="status" aria-live="polite">Loading medication records…</p>
         <ul id="medications-list" hidden></ul>
         <button id="medications-more" class="more-button" type="button" data-resource-list="Medication" aria-controls="medications-list" aria-expanded="false" hidden>See more</button>
+        <button id="medications-less" class="more-button" type="button" data-resource-reset="Medication" aria-controls="medications-list" hidden>Show less</button>
       </section>
 
       <div class="clinical-columns">
@@ -322,6 +324,7 @@
         <p id="visits-status" class="status" role="status" aria-live="polite">Loading visits…</p>
         <ol id="visits-list" class="visit-timeline" hidden></ol>
         <button id="visits-more" class="more-button" type="button" aria-controls="visits-list" aria-expanded="false" hidden>See more</button>
+        <button id="visits-less" class="more-button" type="button" aria-controls="visits-list" hidden>Show less</button>
       </section>
 
       <section class="card" aria-labelledby="allergies-heading">
@@ -329,6 +332,7 @@
         <p id="allergies-status" class="status" role="status" aria-live="polite">Loading allergy intolerances…</p>
         <ul id="allergies-list" hidden></ul>
         <button id="allergies-more" class="more-button" type="button" data-resource-list="AllergyIntolerance" aria-controls="allergies-list" aria-expanded="false" hidden>See more</button>
+        <button id="allergies-less" class="more-button" type="button" data-resource-reset="AllergyIntolerance" aria-controls="allergies-list" hidden>Show less</button>
       </section>
 
 
@@ -339,6 +343,7 @@
         <p id="conditions-status" class="status" role="status" aria-live="polite">Loading conditions…</p>
         <ul id="conditions-list" hidden></ul>
         <button id="conditions-more" class="more-button" type="button" data-condition-group="medical" aria-controls="conditions-list" aria-expanded="false" hidden>See more</button>
+        <button id="conditions-less" class="more-button" type="button" data-condition-reset="medical" aria-controls="conditions-list" hidden>Show less</button>
       </section>
 
       <section class="card" aria-labelledby="immunizations-heading">
@@ -346,6 +351,7 @@
         <p id="immunizations-status" class="status" role="status" aria-live="polite">Loading immunizations…</p>
         <ul id="immunizations-list" hidden></ul>
         <button id="immunizations-more" class="more-button" type="button" data-resource-list="Immunization" aria-controls="immunizations-list" aria-expanded="false" hidden>See more</button>
+        <button id="immunizations-less" class="more-button" type="button" data-resource-reset="Immunization" aria-controls="immunizations-list" hidden>Show less</button>
       </section>
 
       <section class="card" aria-labelledby="social-history-heading">
@@ -436,6 +442,21 @@
       visitsVisible += CARD_PREVIEW_LIMIT;
       showVisitHistory();
     });
+    document.getElementById("visits-less").addEventListener("click", function () {
+      visitsVisible = CARD_PREVIEW_LIMIT;
+      showVisitHistory();
+    });
+    document.querySelectorAll("[data-resource-reset]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var resourceType = button.getAttribute("data-resource-reset");
+        resourceListsVisible[resourceType] = CARD_PREVIEW_LIMIT;
+        if (resourceType === "Medication") {
+          showMedicationReconciliation();
+        } else {
+          showResourceList(resourceType, summaryData[resourceType]);
+        }
+      });
+    });
     document.querySelectorAll("[data-resource-list]").forEach(function (button) {
       button.addEventListener("click", function () {
         var resourceType = button.getAttribute("data-resource-list");
@@ -445,6 +466,13 @@
         } else {
           showResourceList(resourceType, summaryData[resourceType]);
         }
+      });
+    });
+    document.querySelectorAll("[data-condition-reset]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var group = button.getAttribute("data-condition-reset");
+        conditionGroupsVisible[group] = CARD_PREVIEW_LIMIT;
+        showResourceList("Condition", summaryData.Condition);
       });
     });
     document.querySelectorAll("[data-condition-group]").forEach(function (button) {
@@ -562,6 +590,7 @@
       var status = document.getElementById("visits-status");
       var list = document.getElementById("visits-list");
       var button = document.getElementById("visits-more");
+      var lessButton = document.getElementById("visits-less");
       var sorted = visitRecords.slice().sort(function (left, right) {
         return visitTime(right) - visitTime(left);
       });
@@ -571,6 +600,7 @@
         status.textContent = "No visit records found.";
         list.hidden = true;
         button.hidden = true;
+        lessButton.hidden = true;
         return;
       }
       sorted.slice(0, visitsVisible).forEach(function (visit) {
@@ -617,6 +647,7 @@
       list.hidden = false;
       status.hidden = true;
       button.hidden = visitsVisible >= sorted.length;
+      lessButton.hidden = visitsVisible <= CARD_PREVIEW_LIMIT;
       button.textContent = "See more";
       button.setAttribute("aria-expanded", String(visitsVisible > CARD_PREVIEW_LIMIT));
     }
@@ -691,6 +722,7 @@
       var status = document.getElementById("medications-status");
       var list = document.getElementById("medications-list");
       var button = document.getElementById("medications-more");
+      var lessButton = document.getElementById("medications-less");
       var records = (summaryData.MedicationRequest || []).map(function (resource) {
         return { resource: resource, kind: "Prescription" };
       }).concat((summaryData.MedicationStatement || []).map(function (resource) {
@@ -712,6 +744,7 @@
       if (!records.length) {
         list.hidden = true;
         button.hidden = true;
+        lessButton.hidden = true;
         status.hidden = false;
         status.textContent = "No medication reconciliation records found.";
         return;
@@ -757,6 +790,7 @@
       });
       list.hidden = false;
       button.hidden = resourceListsVisible.Medication >= records.length;
+      lessButton.hidden = resourceListsVisible.Medication <= CARD_PREVIEW_LIMIT;
       button.textContent = "See more";
       button.setAttribute("aria-expanded", String(resourceListsVisible.Medication > CARD_PREVIEW_LIMIT));
       status.hidden = records.length <= CARD_PREVIEW_LIMIT;
@@ -824,7 +858,12 @@
           MedicationRequest: "medications-more",
           MedicationStatement: "medication-statements-more"
         }[resourceType];
+        var emptyLessButtonId = {
+          AllergyIntolerance: "allergies-less",
+          Immunization: "immunizations-less"
+        }[resourceType];
         if (emptyMoreButtonId) { document.getElementById(emptyMoreButtonId).hidden = true; }
+        if (emptyLessButtonId) { document.getElementById(emptyLessButtonId).hidden = true; }
         return;
       }
       resources.sort(function (left, right) { return resourceTime(right) - resourceTime(left); });
@@ -852,11 +891,19 @@
         MedicationRequest: "medications-more",
         MedicationStatement: "medication-statements-more"
       }[resourceType];
+      var lessButtonId = {
+        AllergyIntolerance: "allergies-less",
+        Immunization: "immunizations-less"
+      }[resourceType];
       if (moreButtonId) {
         var moreButton = document.getElementById(moreButtonId);
         moreButton.hidden = (resourceListsVisible[resourceType] || CARD_PREVIEW_LIMIT) >= resources.length;
         moreButton.textContent = "See more";
         moreButton.setAttribute("aria-expanded", String((resourceListsVisible[resourceType] || CARD_PREVIEW_LIMIT) > CARD_PREVIEW_LIMIT));
+      }
+      if (lessButtonId) {
+        document.getElementById(lessButtonId).hidden =
+          (resourceListsVisible[resourceType] || CARD_PREVIEW_LIMIT) <= CARD_PREVIEW_LIMIT;
       }
     }
 
@@ -971,10 +1018,12 @@
       var status = document.getElementById(statusId);
       var list = document.getElementById(listId);
       var button = document.getElementById(buttonId);
+      var lessButton = document.getElementById(buttonId.replace("-more", "-less"));
       list.textContent = "";
       if (!resources.length) {
         status.textContent = emptyMessage;
         button.hidden = true;
+        lessButton.hidden = true;
         return;
       }
       resources.sort(function (left, right) { return resourceTime(right) - resourceTime(left); });
@@ -991,6 +1040,7 @@
       status.hidden = true;
       list.hidden = false;
       button.hidden = conditionGroupsVisible[group] >= resources.length;
+      lessButton.hidden = conditionGroupsVisible[group] <= CARD_PREVIEW_LIMIT;
       button.textContent = "See more";
       button.setAttribute("aria-expanded", String(conditionGroupsVisible[group] > CARD_PREVIEW_LIMIT));
     }
@@ -1157,13 +1207,27 @@
         button.className = "more-button";
         button.textContent = "See more";
         button.setAttribute("aria-expanded", "false");
+        var lessButton = document.createElement("button");
+        lessButton.type = "button";
+        lessButton.className = "more-button";
+        lessButton.textContent = "Show less";
+        lessButton.hidden = true;
         button.addEventListener("click", function () {
           visibleCount = Math.min(visibleCount + CARD_PREVIEW_LIMIT, group.records.length);
           button.hidden = visibleCount >= group.records.length;
+          lessButton.hidden = false;
           button.setAttribute("aria-expanded", "true");
           showEntries();
         });
+        lessButton.addEventListener("click", function () {
+          visibleCount = CARD_PREVIEW_LIMIT;
+          button.hidden = false;
+          lessButton.hidden = true;
+          button.setAttribute("aria-expanded", "false");
+          showEntries();
+        });
         history.appendChild(button);
+        history.appendChild(lessButton);
       }
       details.appendChild(history);
       item.appendChild(details);
@@ -1433,13 +1497,27 @@
         button.textContent = "See more";
         button.setAttribute("aria-expanded", "false");
         var revealedCount = CARD_PREVIEW_LIMIT;
+        var lessButton = document.createElement("button");
+        lessButton.type = "button";
+        lessButton.className = "more-button";
+        lessButton.textContent = "Show less";
+        lessButton.hidden = true;
         button.addEventListener("click", function () {
           extra.slice(revealedCount - CARD_PREVIEW_LIMIT, revealedCount).forEach(function (row) { row.hidden = false; });
           revealedCount = Math.min(revealedCount + CARD_PREVIEW_LIMIT, rows.length);
           button.hidden = revealedCount >= rows.length;
+          lessButton.hidden = false;
           button.setAttribute("aria-expanded", "true");
         });
+        lessButton.addEventListener("click", function () {
+          extra.forEach(function (row) { row.hidden = true; });
+          revealedCount = CARD_PREVIEW_LIMIT;
+          button.hidden = false;
+          lessButton.hidden = true;
+          button.setAttribute("aria-expanded", "false");
+        });
         history.appendChild(button);
+        history.appendChild(lessButton);
       }
       details.appendChild(history);
       return details;
@@ -1526,13 +1604,27 @@
         button.textContent = "See more";
         button.setAttribute("aria-expanded", "false");
         var revealedCount = CARD_PREVIEW_LIMIT;
+        var lessButton = document.createElement("button");
+        lessButton.type = "button";
+        lessButton.className = "more-button";
+        lessButton.textContent = "Show less";
+        lessButton.hidden = true;
         button.addEventListener("click", function () {
           extraRows.slice(revealedCount - CARD_PREVIEW_LIMIT, revealedCount).forEach(function (row) { row.hidden = false; });
           revealedCount = Math.min(revealedCount + CARD_PREVIEW_LIMIT, observations.length);
           button.hidden = revealedCount >= observations.length;
+          lessButton.hidden = false;
           button.setAttribute("aria-expanded", "true");
         });
+        lessButton.addEventListener("click", function () {
+          extraRows.forEach(function (row) { row.hidden = true; });
+          revealedCount = CARD_PREVIEW_LIMIT;
+          button.hidden = false;
+          lessButton.hidden = true;
+          button.setAttribute("aria-expanded", "false");
+        });
         history.appendChild(button);
+        history.appendChild(lessButton);
       }
       details.appendChild(history);
       return details;
