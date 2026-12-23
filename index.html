@@ -1019,17 +1019,17 @@
 
     // This keeps health-related social factors such as work, housing, and food status in Social History.
     function isSocialHistoryCondition(condition) {
-      return /\b(employment status|employment history|employment|occupation|occupational history|job status|work status|unemployed|unemployment|homeless|homelessness|housing status|housing instability|housing insecurity|food insecurity|food insufficiency|educational attainment|education level|financial strain|economic hardship|social isolation|limited social contact|social contact|marital status|transportation insecurity)\b/i.test(conditionCodeLabel(condition));
+      return /\b(employment status|employment history|employment|occupation|occupational history|job status|work status|unemployed|unemployment|homeless|homelessness|housing status|housing instability|housing insecurity|food insecurity|food insufficiency|educational attainment|education level|financial strain|economic hardship|transportation insecurity)\b/i.test(conditionCodeLabel(condition));
     }
 
     // This identifies social or legal records that do not belong in Medical Conditions.
     function isNonMedicalCondition(condition) {
-      return isSocialHistoryCondition(condition) || /\b(criminal record|criminal history|has a criminal record|legal history|justice involvement|incarcerated|incarceration|probation|parole|medication review due)\b/i.test(conditionCodeLabel(condition));
+      return isSocialHistoryCondition(condition) || /\b(criminal record|criminal history|has a criminal record|legal history|justice involvement|incarcerated|incarceration|probation|parole|medication review due|social isolation|limited social contact|social contact|marital status)\b/i.test(conditionCodeLabel(condition));
     }
 
-    // This removes legal history observations from Social History while keeping health-related social information.
+    // This removes legal history and social connection observations from Social History when those categories are excluded.
     function isNonHealthSocialObservation(observation) {
-      return /\b(criminal record|criminal history|has a criminal record|legal history|justice involvement|incarcerated|incarceration|probation|parole)\b/i.test(conceptText(observation && observation.code));
+      return /\b(criminal record|criminal history|has a criminal record|legal history|justice involvement|incarcerated|incarceration|probation|parole|social isolation|limited social contact|social contact|marital status)\b/i.test(conceptText(observation && observation.code));
     }
 
     // This renders a date-sorted group of Conditions; the student should see medical and mental health diagnoses in their own sections.
@@ -1163,7 +1163,6 @@
         if (/financial|economic/.test(key)) { return { key: "financial", name: "Financial circumstances" }; }
         if (/educat/.test(key)) { return { key: "education", name: "Education" }; }
         if (/transport/.test(key)) { return { key: "transport", name: "Transportation" }; }
-        if (/social isolation|social contact|marital/.test(key)) { return { key: "social-connection", name: "Social connection" }; }
         return { key: "social-circumstances", name: "Social circumstances" };
       }
       if (/employment|occupation|work status/.test(key)) { return { key: "employment", name: "Employment" }; }
