@@ -30,7 +30,6 @@ The [health check](https://robinr0309.github.io/Smart-App/health.html) checks wh
 - Expandable histories and **See more** controls for longer lists.
 - A digital summary available through a SMART Health Link and QR code.
 
-The layout uses two columns on larger screens and stacks cards on smaller screens. Mental health diagnoses appear directly below mental health assessment history in the right column.
 
 ## 2. FHIR data retrieval and use
 
