@@ -696,8 +696,17 @@
       }).concat((summaryData.MedicationStatement || []).map(function (resource) {
         return { resource: resource, kind: "Reported use" };
       }));
+      // This reads each medication's status and date so students see active, stopped, completed, then other records newest first.
       records.sort(function (left, right) {
-        return resourceTime(right.resource) - resourceTime(left.resource);
+        function statusOrder(record) {
+          var value = String(record.resource.status || "").toLowerCase();
+          if (value === "active") { return 0; }
+          if (value === "stopped") { return 1; }
+          if (value === "completed") { return 2; }
+          return 3;
+        }
+        var statusDifference = statusOrder(left) - statusOrder(right);
+        return statusDifference || (resourceTime(right.resource) - resourceTime(left.resource));
       });
       list.textContent = "";
       if (!records.length) {
