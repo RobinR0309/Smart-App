@@ -62,7 +62,7 @@ Client ID: my_web_app: identifies the application to the authorization server. T
 
 Scopes: openid fhirUser returns an ID token naming the signed-in user. patient/Patient.read patient/Observation.read patient/AllergyIntolerance.read patient/Condition.read patient/Immunization.read patient/Medication.read patient/MedicationRequest.read patient/MedicationStatement.read.read allow reading those resources for any patient who is signed in. All are read-only. 
 
-Redirect URL:	index.html, resolved by the library fhir-client.js to https://robinr0309.github.io/Smart-App/index.html. The authorization server sends the browser here with the authorization code; it must match the app's registered redirect so codes are only delivered to this app.
+Redirect URI:	index.html, resolved by the library fhir-client.js to https://robinr0309.github.io/Smart-App/index.html. The authorization server sends the browser here with the authorization code; it must match the app's registered redirect so codes are only delivered to this app.
 
 Starting authorization:	launch.html calls FHIR.oauth2.authorize({ clientId, scope, redirectUri, iss }). The library, fhir-client.js performs discovery, creates the PKCE code_verifier and code_challenge and a state value, saves them in sessionStorage, and redirects the browser to the authorization endpoint.
 
