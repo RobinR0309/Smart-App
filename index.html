@@ -1001,7 +1001,7 @@
       }[resourceType] || "matching";
     }
 
-    // This checks diagnosis labels for employment or occupational history; the student should see these social-history facts kept out of medical Conditions.
+    // This checks Condition labels for nonmedical social, legal, and employment records; students should see them in Social History instead of Medical Conditions.
     function isSocialHistoryCondition(condition) {
       var codings = condition && condition.code && Array.isArray(condition.code.coding)
         ? condition.code.coding
@@ -1010,7 +1010,7 @@
         .concat(codings.map(function (coding) { return coding && coding.display; }))
         .filter(Boolean)
         .join(" ");
-      return /\b(employment status|employment history|employment|occupation|occupational history|job status|work status)\b/i.test(label);
+      return /\b(employment status|employment history|employment|occupation|occupational history|job status|work status|unemployed|unemployment|criminal record|criminal history|has a criminal record|legal history|justice involvement|incarcerated|incarceration|probation|parole|homeless|homelessness|housing instability|housing insecurity|food insecurity|food insufficiency|educational attainment|education level|financial strain|economic hardship|social isolation|marital status|transportation insecurity)\b/i.test(label);
     }
 
     // This renders a date-sorted group of Conditions; the student should see medical and mental health diagnoses in their own sections.
@@ -1137,9 +1137,16 @@
     function socialHistoryTopic(record) {
       var label = conceptText(record.resource.code) || "Social history";
       var key = label.toLowerCase();
-      if (record.isCondition || /employment|occupation|work status/.test(key)) {
-        return { key: "employment", name: "Employment" };
+      if (record.isCondition) {
+        if (/employment|occupation|work status|unemploy/.test(key)) {
+          return { key: "employment", name: "Employment" };
+        }
+        if (/criminal|legal history|justice involvement|incarcerat|probation|parole/.test(key)) {
+          return { key: "legal", name: "Legal history" };
+        }
+        return { key: "social-circumstances", name: "Social circumstances" };
       }
+      if (/employment|occupation|work status/.test(key)) { return { key: "employment", name: "Employment" }; }
       if (/tobacco|smok(er|ing|e)|nicotine/.test(key)) { return { key: "tobacco", name: "Tobacco use" }; }
       if (/alcohol/.test(key)) { return { key: "alcohol", name: "Alcohol use" }; }
       if (/physical activity|exercise/.test(key)) { return { key: "activity", name: "Physical activity" }; }
