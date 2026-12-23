@@ -585,7 +585,7 @@
         heading.className = "visit-title";
         var title = document.createElement("h3");
         var types = Array.isArray(visit.type) ? visit.type.map(conceptText).filter(Boolean).join(", ") : "";
-        title.textContent = types || (visit.class && visit.class.display) || "Visit";
+        title.textContent = String(types || (visit.class && visit.class.display) || "Visit").replace(/\s*\(procedures\)/ig, "").trim();
         heading.appendChild(title);
         if (visit.status) {
           var badge = document.createElement("span");
