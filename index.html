@@ -638,7 +638,7 @@
         var locations = Array.isArray(visit.location) ? visit.location.map(function (location) {
           return location && location.location && location.location.display;
         }).filter(Boolean).join(", ") : "";
-        [["Reason", reasons], ["Participant", participants], ["Location", locations]].forEach(function (detail) {
+        [["Reason", reasons], ["Provider", participants], ["Location", locations]].forEach(function (detail) {
           if (!detail[1]) { return; }
           var line = document.createElement("p");
           line.className = "visit-detail";
