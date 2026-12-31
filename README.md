@@ -110,7 +110,7 @@ Synthetic Data: The SMART Health IT R4 sandbox supplies synthetic test records. 
 
 Limitations: The app presents recorded information for review and does not make diagnoses or recommend treatment. Users should discuss questions about their records with their care team.
 
-Secret Protection: Passwords, tokens, or client secrets are not kept in the repository. The app is a public client with no secrets. The access token is nonexistent outside of the browser tab, which is managed by the library, fhirclient.js. The library is never listed in the repository, and it is cleared by the sign out option. 
+Secret Protection: Passwords, tokens, or client secrets are not kept in the repository. The app is a public client with no secrets. The access token is nonexistent outside of the browser tab, which is managed by the library, fhirclient.js. The library is never listed in the repository, and it is cleared by the sign out option. The demo recording does not show token values.
 
 ## 6. Kill the Clipboard
 
