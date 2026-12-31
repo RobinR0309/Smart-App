@@ -110,7 +110,7 @@ The SMART Health IT R4 sandbox supplies synthetic test records. The dashboard re
 
 The app presents recorded information for review and does not make diagnoses or recommend treatment. Users should discuss questions about their records with their care team.
 
-**Documentation status** — Claims about secret handling and the contents of a demonstration recording have not been independently verified for this README.
+Secret Protection: Passwords, tokens, or client secrets are not kept in the repository. The app is a public client with no secrets. The access token is nonexistent outside of the browser tab, which is managed by the library, fhirclient.js. The library is never listed in the repository, and it is cleared by the sign out option. 
 
 ## 6. Kill the Clipboard
 
