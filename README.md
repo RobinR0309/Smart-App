@@ -106,9 +106,9 @@ The SMART client library supports the app's sign-in workflow and provides the cl
 
 ## 5. Responsible development
 
-The SMART Health IT R4 sandbox supplies synthetic test records. The dashboard reads clinical information for the signed-in patient and does not modify clinical resources. The public sharing demonstration is for synthetic data only.
+Synthetic Data: The SMART Health IT R4 sandbox supplies synthetic test records. The dashboard reads clinical information for the signed-in patient and does not modify clinical resources. The public sharing demonstration is for synthetic data only.
 
-The app presents recorded information for review and does not make diagnoses or recommend treatment. Users should discuss questions about their records with their care team.
+Limitations: The app presents recorded information for review and does not make diagnoses or recommend treatment. Users should discuss questions about their records with their care team.
 
 Secret Protection: Passwords, tokens, or client secrets are not kept in the repository. The app is a public client with no secrets. The access token is nonexistent outside of the browser tab, which is managed by the library, fhirclient.js. The library is never listed in the repository, and it is cleared by the sign out option. 
 
